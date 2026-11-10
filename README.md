@@ -44,7 +44,7 @@ GEMINI_MODEL="gemini-3.5-flash-lite"
 Jalankan migrasi, seeder, dan symlink storage:
 
 ```bash
-php artisan migrate --seed
+php artisan migrate
 php artisan storage:link
 npm run build
 ```
@@ -57,9 +57,7 @@ php artisan serve
 
 Buka <http://localhost:8000>. Dengan Laragon, aplikasi juga bisa diakses lewat `http://foodcycles.test`.
 
-Akun demo dari seeder:
-- Email: `demo@foodcycle.id`
-- Password: `password`
+Belum ada akun bawaan; daftar akun baru lewat halaman **Daftar**.
 
 Untuk development dengan hot reload, jalankan `npm run dev` di terminal terpisah.
 
