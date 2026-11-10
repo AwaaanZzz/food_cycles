@@ -19,15 +19,26 @@
         </x-slot:actions>
     </x-page-header>
 
-    <nav class="mb-6 inline-flex w-full overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800/70 md:w-auto" aria-label="Filter jenis resep">
-        @foreach($filters as $key => $label)
-            @php $active = ($type ?? '') === (string) $key; @endphp
-            <a href="{{ route('community.index', array_filter(['type' => $key])) }}" @if($active) aria-current="page" @endif
-               class="whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition {{ $active ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white' }}">
-                {{ $label }}
-            </a>
-        @endforeach
-    </nav>
+    <div class="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <nav class="flex gap-2 overflow-x-auto pb-1" aria-label="Pilih feed resep">
+            @foreach(\App\Services\CommunityRecommender::FEEDS as $key => $label)
+                @php $active = $feed === $key; @endphp
+                <a href="{{ route('community.index', array_filter(['feed' => $key === 'for_you' ? null : $key, 'type' => $type])) }}" @if($active) aria-current="page" @endif
+                   class="whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition {{ $active ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-white' }}">
+                    {{ $label }}
+                </a>
+            @endforeach
+        </nav>
+        <nav class="inline-flex w-full overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800/70 md:w-auto" aria-label="Filter jenis resep">
+            @foreach($filters as $key => $label)
+                @php $active = ($type ?? '') === (string) $key; @endphp
+                <a href="{{ route('community.index', array_filter(['feed' => $feed === 'for_you' ? null : $feed, 'type' => $key])) }}" @if($active) aria-current="page" @endif
+                   class="whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition {{ $active ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white' }}">
+                    {{ $label }}
+                </a>
+            @endforeach
+        </nav>
+    </div>
 
     @if($recipes->count() > 0)
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">

@@ -2,30 +2,79 @@
 
 namespace App\Services;
 
+use App\Models\PantryItem;
 use App\Models\Recipe;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Ranks the community feed (everyone's recipes, including the user's own) for one user.
+ * Builds the community feed (everyone's recipes, including the user's own) for one user.
  *
  * Score = pantry match (anti-waste) + popularity + freshness + personal habits.
- * Each recipe also gets a short "reason" label from its strongest signal.
+ * Recipes get a short "reason" label only when a signal is actually informative.
  */
 class CommunityRecommender
 {
-    /** How many of the newest community recipes are considered for ranking. */
+    /** How many of the newest community recipes are considered. */
     public const CANDIDATES = 300;
 
     /** Max recipes from the same author in a row of results, to keep the feed varied. */
     public const PER_AUTHOR = 2;
 
+    /** Saves needed before a recipe is labelled "Populer". */
+    public const POPULAR_SAVES = 2;
+
+    /** Feed tabs, in display order. */
+    public const FEEDS = [
+        'for_you' => 'Untuk Anda',
+        'latest' => 'Terbaru',
+        'popular' => 'Populer',
+        'mine' => 'Resep saya',
+    ];
+
     /**
-     * Ranked recommendations for $user (sorted, best first).
+     * One feed for $user (default: "Untuk Anda").
      * Each recipe gets ->rec_score, ->rec_reason, ->is_own, ->saved_copy_id (user's copy, if any).
      */
-    public function recommend(User $user): Collection
+    public function recommend(User $user, string $feed = 'for_you'): Collection
+    {
+        return $this->feed($this->scored($user), $feed);
+    }
+
+    /**
+     * Every feed at once, scoring the candidates only once (used by the dashboard tabs).
+     *
+     * @return array<string, Collection>
+     */
+    public function feeds(User $user, int $limit): array
+    {
+        $scored = $this->scored($user);
+
+        return collect(self::FEEDS)
+            ->map(fn ($label, $key) => $this->feed($scored, $key)->take($limit)->values())
+            ->all();
+    }
+
+    /** Arrange already-scored recipes into one feed. */
+    protected function feed(Collection $scored, string $feed): Collection
+    {
+        [$own, $others] = $scored->partition(fn (Recipe $r) => $r->is_own);
+
+        return match ($feed) {
+            'latest' => $scored->sortByDesc('created_at')->values(),
+            'popular' => $scored->sortBy([['saved_copies_count', 'desc'], ['rec_score', 'desc']])->values(),
+            'mine' => $own->sortByDesc('created_at')->values(),
+            // "Untuk Anda": other people's recipes first (ranked, varied), my own only after them
+            default => $this->spreadDuplicates($this->diversify($others->sortByDesc('rec_score')->values()))
+                ->concat($own->sortByDesc('created_at'))->values(),
+        };
+    }
+
+    /** All community candidates, scored for $user. */
+    protected function scored(User $user): Collection
     {
         $candidates = Recipe::community()
             ->with('user:id,name')
@@ -43,7 +92,7 @@ class CommunityRecommender
         // --- User profile -------------------------------------------------
         $pantry = $user->pantryItems()->get(['name', 'expires_at']);
         $pantryNames = $pantry->map(fn ($p) => Str::lower(trim($p->name)))->filter()->unique()->values();
-        $expiringNames = $pantry->filter(fn ($p) => $p->expires_at && $p->days_left <= \App\Models\PantryItem::SOON_DAYS)
+        $expiringNames = $pantry->filter(fn ($p) => $p->expires_at && $p->days_left <= PantryItem::SOON_DAYS)
             ->map(fn ($p) => Str::lower(trim($p->name)))->unique()->values();
 
         $own = Recipe::where('user_id', $user->id)->whereNull('saved_from_id')->get(['type', 'estimated_cost']);
@@ -55,7 +104,7 @@ class CommunityRecommender
             ->pluck('id', 'saved_from_id');
 
         // --- Scoring --------------------------------------------------------
-        $scored = $candidates->map(function (Recipe $r) use ($user, $pantryNames, $expiringNames, $favType, $avgCost, $savedMap) {
+        return $candidates->map(function (Recipe $r) use ($user, $pantryNames, $expiringNames, $favType, $avgCost, $savedMap) {
             $ingredientNames = collect($r->ingredients ?? [])
                 ->map(fn ($i) => Str::lower(is_array($i) ? ($i['name'] ?? '') : (string) $i))
                 ->filter();
@@ -72,42 +121,24 @@ class CommunityRecommender
             ];
 
             $r->is_own = $r->user_id === $user->id;
-            if ($r->is_own) {
-                // My own recipes only rank by freshness/popularity, so others' recipes come first
-                $signals['pantry'] = 0;
-                $signals['habit'] = 0;
-            }
-
             $r->rec_score = round(array_sum($signals), 3);
-            $r->rec_reason = $r->is_own ? 'Resep Anda' : $this->reason($signals, $matches->count(), $expiringMatches->count(), $r);
+            // My own recipes need no "why you see this" label
+            $r->rec_reason = $r->is_own ? null : $this->reason($matches->count(), $expiringMatches->count(), $r);
             $r->saved_copy_id = $savedMap[$r->id] ?? null;
 
             return $r;
-        })->sortByDesc('rec_score')->values();
-
-        return $this->diversify($scored);
+        })->values();
     }
 
-    /** Human label from the strongest signal. */
-    protected function reason(array $signals, int $matches, int $expiring, Recipe $r): string
+    /** Label from an informative signal, or null when there is nothing worth saying. */
+    protected function reason(int $matches, int $expiring, Recipe $r): ?string
     {
-        if ($expiring > 0) {
-            return 'Habiskan ' . $expiring . ' bahan yang hampir kedaluwarsa';
-        }
-        if ($matches > 0) {
-            return 'Pakai ' . $matches . ' bahan di dapurmu';
-        }
-        if ($r->saved_copies_count > 0 && $signals['popular'] >= $signals['fresh']) {
-            return 'Disimpan ' . $r->saved_copies_count . '× oleh pengguna lain';
-        }
-        if ($signals['fresh'] >= 1) {
-            return 'Baru dibuat';
-        }
-        if ($signals['habit'] > 0) {
-            return 'Mirip resep yang biasa kamu buat';
-        }
-
-        return 'Dari komunitas';
+        return match (true) {
+            $expiring > 0 => 'Habiskan ' . $expiring . ' bahan hampir kedaluwarsa',
+            $matches > 0 => 'Pakai ' . $matches . ' bahan di dapurmu',
+            $r->saved_copies_count >= self::POPULAR_SAVES => 'Populer',
+            default => null,
+        };
     }
 
     /**
@@ -126,5 +157,42 @@ class CommunityRecommender
         }
 
         return $first->concat($rest)->values();
+    }
+
+    /**
+     * Recipes made from the same photo look identical in the feed: keep the first,
+     * move the repeats to the end.
+     */
+    protected function spreadDuplicates(Collection $ranked): Collection
+    {
+        $seen = [];
+
+        [$unique, $repeats] = $ranked->partition(function (Recipe $r) use (&$seen) {
+            $hash = $this->photoHash($r);
+            if ($hash === null) {
+                return true;
+            }
+            if (isset($seen[$hash])) {
+                return false;
+            }
+
+            return $seen[$hash] = true;
+        });
+
+        return $unique->concat($repeats)->values();
+    }
+
+    /** Content hash of the recipe photo (files never change, so it is cached for good). */
+    protected function photoHash(Recipe $r): ?string
+    {
+        if (!$r->image_path) {
+            return null;
+        }
+
+        return Cache::rememberForever('recipe-photo-hash:' . $r->image_path, function () use ($r) {
+            $disk = Storage::disk('public');
+
+            return $disk->exists($r->image_path) ? md5($disk->get($r->image_path)) : null;
+        });
     }
 }

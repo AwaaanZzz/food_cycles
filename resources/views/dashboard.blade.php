@@ -423,23 +423,42 @@
     </div>
 
     <!-- Community feed: recipes everyone generated (own recent recipes live on the Riwayat page) -->
-    <section>
-        <div class="mb-4 flex items-end justify-between gap-4">
+    @php $feedLabels = \App\Services\CommunityRecommender::FEEDS; @endphp
+    <section x-data="{ feed: 'for_you' }">
+        <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
                 <h2 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white">Resep dari komunitas</h2>
-                <p class="section-subtitle">Lihat resep yang sudah dibuat pengguna lain, lalu simpan yang Anda suka.</p>
+                <p class="section-subtitle">Lihat resep yang dibuat pengguna FoodCycle, lalu simpan yang Anda suka.</p>
             </div>
-            <a href="{{ route('community.index') }}" class="whitespace-nowrap text-sm font-semibold text-brand-600 hover:text-brand-800 dark:text-brand-400">Lihat semua &rarr;</a>
+            <a :href="'{{ route('community.index') }}' + (feed === 'for_you' ? '' : '?feed=' + feed)" href="{{ route('community.index') }}"
+               class="whitespace-nowrap text-sm font-semibold text-brand-600 hover:text-brand-800 dark:text-brand-400">Lihat semua &rarr;</a>
         </div>
-        @if($communityRecipes->count() > 0)
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach($communityRecipes as $recipe)
-                    <x-community-card :recipe="$recipe" />
-                @endforeach
+
+        <div class="mb-5 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Pilih feed resep">
+            @foreach($feedLabels as $key => $label)
+                <button type="button" role="tab" :aria-selected="feed === '{{ $key }}'" @click="feed = '{{ $key }}'"
+                        class="whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer"
+                        :class="feed === '{{ $key }}' ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-white'">
+                    {{ $label }}
+                </button>
+            @endforeach
+        </div>
+
+        @foreach($feedLabels as $key => $label)
+            <div x-show="feed === '{{ $key }}'" @if($key !== 'for_you') x-cloak @endif role="tabpanel">
+                @if($communityFeeds[$key]->count() > 0)
+                    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        @foreach($communityFeeds[$key] as $recipe)
+                            <x-community-card :recipe="$recipe" />
+                        @endforeach
+                    </div>
+                @elseif($key === 'mine')
+                    <x-empty-state title="Belum ada resep Anda di komunitas" text="Resep yang Anda buat akan tampil di sini dan bisa disimpan pengguna lain." />
+                @else
+                    <x-empty-state title="Belum ada resep di komunitas" text="Buat resep pertama Anda; resep yang dibuat semua pengguna akan muncul di sini." />
+                @endif
             </div>
-        @else
-            <x-empty-state title="Belum ada resep di komunitas" text="Buat resep pertama Anda; resep yang dibuat semua pengguna akan muncul di sini." />
-        @endif
+        @endforeach
     </section>
 </div>
 

@@ -27,7 +27,8 @@ class CommunityController extends Controller
      */
     public function index(Request $request): View
     {
-        $recommended = $this->recommender->recommend(Auth::user());
+        $feed = array_key_exists((string) $request->feed, CommunityRecommender::FEEDS) ? $request->feed : 'for_you';
+        $recommended = $this->recommender->recommend(Auth::user(), $feed);
 
         $type = in_array($request->type, ['fcai', 'fcbb', 'fbpb'], true) ? $request->type : null;
         if ($type) {
@@ -44,7 +45,7 @@ class CommunityController extends Controller
             ['path' => $request->url(), 'query' => $request->query()]
         );
 
-        return view('community.index', compact('recipes', 'type'));
+        return view('community.index', compact('recipes', 'type', 'feed'));
     }
 
     /**

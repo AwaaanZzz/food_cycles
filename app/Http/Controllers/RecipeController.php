@@ -47,9 +47,9 @@ class RecipeController extends Controller
         ];
 
         // Community feed: top-ranked recipes from all users
-        $communityRecipes = app(CommunityRecommender::class)->recommend($user)->take(6);
+        $communityFeeds = app(CommunityRecommender::class)->feeds($user, 6);
 
-        return view('dashboard', compact('user', 'stats', 'expiringItems', 'monthStats', 'communityRecipes'));
+        return view('dashboard', compact('user', 'stats', 'expiringItems', 'monthStats', 'communityFeeds'));
     }
 
     /**
