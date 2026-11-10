@@ -4,12 +4,13 @@
 @section('meta_title', $recipe->title)
 @section('meta_description', \Illuminate\Support\Str::limit(trim($recipe->description . ' Estimasi biaya ' . $recipe->formatted_cost . ', ' . $recipe->cooking_time . '.'), 180))
 @section('og_type', 'article')
-@if(($public ?? false) && $recipe->image_path)
+@php $community = $community ?? false; @endphp
+@if(($public ?? false) && !$community && $recipe->image_path)
     @section('meta_image', route('recipes.public-photo', $recipe->share_token))
 @endif
-@unless($public ?? false)
+@if(!($public ?? false) || $community)
     @push('head')<meta name="robots" content="noindex">@endpush
-@endunless
+@endif
 
 @section('content')
 <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8" 
@@ -71,7 +72,18 @@
 
     <!-- Top Navigation & Action Buttons -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        @if($public ?? false)
+        @if($community)
+        <div class="flex flex-col gap-1">
+            <a href="{{ route('community.index') }}" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                <span>Kembali ke Komunitas</span>
+            </a>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                Resep dari komunitas oleh <span class="font-bold text-slate-700 dark:text-slate-200">{{ $recipe->user?->name ?? 'Pengguna FoodCycle' }}</span>
+                @if($recipe->saved_copies_count) · disimpan {{ $recipe->saved_copies_count }}× @endif
+            </p>
+        </div>
+        @elseif($public ?? false)
         <div class="text-xs text-slate-500 dark:text-slate-400">
             Resep ini dibagikan dari <span class="font-bold text-slate-700 dark:text-slate-200">FoodCycle AI</span>.
             <a href="{{ route('register') }}" class="font-bold text-brand-600 dark:text-brand-400 hover:underline">Buat resepmu sendiri &rarr;</a>
@@ -85,11 +97,40 @@
 
         <!-- Action Buttons -->
         <div class="flex flex-wrap items-center gap-2">
+            @if($community)
+            <!-- Save a community recipe into my collection -->
+            <div x-data="{
+                    saved: @js((bool) ($savedCopyId ?? null)),
+                    busy: false,
+                    async toggle() {
+                        if (this.busy) return;
+                        this.busy = true;
+                        try {
+                            const res = await fetch('{{ route('community.save', $recipe->id) }}', {
+                                method: 'POST',
+                                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
+                            });
+                            const data = await res.json();
+                            if (data.success) this.saved = data.is_saved;
+                        } finally { this.busy = false; }
+                    }
+                 }">
+                <button @click="toggle()" type="button" :disabled="busy"
+                    :class="saved ? '!border-tomato-200 !bg-tomato-50 !text-tomato-700 dark:!border-tomato-900 dark:!bg-tomato-950/40 dark:!text-tomato-300' : ''"
+                    class="btn btn-primary btn-sm">
+                    <svg class="w-3.5 h-3.5" :class="saved ? 'fill-current' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                    </svg>
+                    <span x-text="saved ? 'Tersimpan di koleksi' : 'Simpan ke koleksi saya'"></span>
+                </button>
+            </div>
+            @else
             <!-- Share -->
             <button @click="shareRecipe()" type="button" class="btn btn-secondary btn-sm">
                 <svg class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
                 <span x-text="copySuccess ? 'Tautan Disalin' : 'Bagikan'"></span>
             </button>
+            @endif
 
             @unless($public ?? false)
             <!-- Stop sharing (only while a public link exists) -->
@@ -134,6 +175,27 @@
                 @csrf
             </form>
 
+            @unless($recipe->saved_from_id)
+            <!-- Show / hide this recipe in the community feed -->
+            <div x-data="{
+                    on: @js((bool) $recipe->is_community),
+                    async toggle() {
+                        const res = await fetch('{{ route('recipes.community', $recipe->id) }}', {
+                            method: 'POST',
+                            headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
+                        });
+                        const data = await res.json();
+                        if (data.success) this.on = data.is_community;
+                    }
+                 }">
+                <button @click="toggle()" type="button" class="btn btn-secondary btn-sm" :aria-pressed="on"
+                        :title="on ? 'Pengguna lain bisa melihat & menyimpan resep ini. Klik untuk menyembunyikan.' : 'Resep ini hanya untuk Anda. Klik untuk menampilkan di komunitas.'">
+                    <span class="h-2 w-2 rounded-full" :class="on ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'"></span>
+                    <span x-text="on ? 'Tampil di komunitas' : 'Disembunyikan dari komunitas'"></span>
+                </button>
+            </div>
+            @endunless
+
             <!-- Delete -->
             <form method="POST" action="{{ route('recipes.destroy', $recipe->id) }}" onsubmit="return confirm('Hapus resep ini?')">
                 @csrf
@@ -160,7 +222,7 @@
     <article class="card mb-6 overflow-hidden">
         @if($recipe->image_path)
             <div class="aspect-[21/9] max-h-96 w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-                <img src="{{ ($public ?? false) ? route('recipes.public-photo', $recipe->share_token) : $recipe->image_url }}"
+                <img src="{{ $community ? route('community.photo', $recipe->id) : (($public ?? false) ? route('recipes.public-photo', $recipe->share_token) : $recipe->image_url) }}"
                      alt="{{ $recipe->title }}" class="h-full w-full object-cover" loading="eager">
             </div>
         @endif

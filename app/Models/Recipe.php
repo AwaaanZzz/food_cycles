@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Recipe extends Model
 {
@@ -31,6 +32,8 @@ class Recipe extends Model
         'share_token',
         'rating',
         'user_notes',
+        'is_community',
+        'saved_from_id',
     ];
 
     protected $casts = [
@@ -40,6 +43,7 @@ class Recipe extends Model
         'nutrition' => 'array',
         'source_input' => 'array',
         'is_saved' => 'boolean',
+        'is_community' => 'boolean',
         'estimated_cost' => 'integer',
     ];
 
@@ -49,6 +53,30 @@ class Recipe extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The community recipe this one was copied from (when saved from the feed).
+     */
+    public function savedFrom(): BelongsTo
+    {
+        return $this->belongsTo(Recipe::class, 'saved_from_id');
+    }
+
+    /**
+     * Copies other users saved of this recipe (= its community popularity).
+     */
+    public function savedCopies(): HasMany
+    {
+        return $this->hasMany(Recipe::class, 'saved_from_id');
+    }
+
+    /**
+     * Original recipes visible in the community feed (copies are never re-shared).
+     */
+    public function scopeCommunity(Builder $query): Builder
+    {
+        return $query->where('is_community', true)->whereNull('saved_from_id');
     }
 
     /**

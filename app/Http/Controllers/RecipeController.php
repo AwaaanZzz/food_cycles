@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Recipe;
+use App\Services\CommunityRecommender;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,7 +51,10 @@ class RecipeController extends Controller
             'month' => now()->translatedFormat('F Y'),
         ];
 
-        return view('dashboard', compact('user', 'recentRecipes', 'stats', 'expiringItems', 'monthStats'));
+        // "Dari komunitas": top recommendations from other users' recipes
+        $communityRecipes = app(CommunityRecommender::class)->recommend($user)->take(6);
+
+        return view('dashboard', compact('user', 'recentRecipes', 'stats', 'expiringItems', 'monthStats', 'communityRecipes'));
     }
 
     /**
@@ -213,6 +217,26 @@ class RecipeController extends Controller
     }
 
     /**
+     * Show or hide one of my recipes in the community feed.
+     */
+    public function toggleCommunity(Request $request, int $id): JsonResponse|RedirectResponse
+    {
+        $recipe = Recipe::where('id', $id)->where('user_id', Auth::id())->whereNull('saved_from_id')->firstOrFail();
+
+        $recipe->update(['is_community' => !$recipe->is_community]);
+
+        $message = $recipe->is_community
+            ? 'Resep ditampilkan di komunitas.'
+            : 'Resep disembunyikan dari komunitas.';
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'is_community' => $recipe->is_community, 'message' => $message]);
+        }
+
+        return back()->with('success', $message);
+    }
+
+    /**
      * Delete a recipe from the database.
      */
     public function destroy(int $id): RedirectResponse
@@ -221,8 +245,10 @@ class RecipeController extends Controller
             ->where('user_id', Auth::id())
             ->firstOrFail();
 
-        // Delete photo if stored
-        if ($recipe->image_path && Storage::disk('public')->exists($recipe->image_path)) {
+        // Delete photo if stored and no saved copy of this recipe still uses it
+        $photoInUse = $recipe->image_path && Recipe::where('image_path', $recipe->image_path)
+            ->where('id', '!=', $recipe->id)->exists();
+        if ($recipe->image_path && !$photoInUse && Storage::disk('public')->exists($recipe->image_path)) {
             Storage::disk('public')->delete($recipe->image_path);
         }
 

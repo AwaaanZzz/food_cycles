@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CommunityController;
 use App\Http\Controllers\CookingAssistantController;
 use App\Http\Controllers\MealPlanController;
 use App\Http\Controllers\PantryController;
@@ -84,6 +85,13 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('id')->middleware('throttle:10,1')->name('regenerate');
         Route::delete('/{id}', [RecipeController::class, 'destroy'])->whereNumber('id')->name('destroy');
     });
+
+    // Community feed: recipes other users generated, ranked for me
+    Route::get('/community', [CommunityController::class, 'index'])->name('community.index');
+    Route::get('/community/{id}', [CommunityController::class, 'show'])->whereNumber('id')->name('community.show');
+    Route::get('/community/{id}/photo', [CommunityController::class, 'photo'])->whereNumber('id')->name('community.photo');
+    Route::post('/community/{id}/save', [CommunityController::class, 'toggleSave'])->whereNumber('id')->name('community.save');
+    Route::post('/recipes/{id}/community', [RecipeController::class, 'toggleCommunity'])->whereNumber('id')->name('recipes.community');
 
     // Private rating & notes
     Route::post('/recipes/{id}/review', [RecipeController::class, 'review'])->whereNumber('id')->name('recipes.review');
