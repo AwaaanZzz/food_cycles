@@ -4,6 +4,8 @@
 
 @section('content')
 <x-auth-layout title="Buat akun FoodCycle" subtitle="Gratis. Mulai susun resep dari bahan yang Anda punya." :wide="true">
+    <x-google-button label="Daftar dengan Google" />
+
     <form class="space-y-5" action="{{ route('register') }}" method="POST" x-data="{ show: false }">
         @csrf
         <div>

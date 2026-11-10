@@ -128,8 +128,9 @@ class AuthController extends Controller
      */
     public function destroyAccount(Request $request): RedirectResponse
     {
+        // Google-only accounts have no password: the typed HAPUS is the confirmation
         $request->validate([
-            'delete_password' => ['required', 'current_password'],
+            'delete_password' => $request->user()->hasPassword() ? ['required', 'current_password'] : ['nullable'],
             'delete_confirm' => ['required', 'in:HAPUS'],
         ], [
             'delete_password.required' => 'Masukkan kata sandi untuk mengonfirmasi.',
@@ -289,8 +290,9 @@ class AuthController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
+        // Google-only accounts set their first password without a current one
         $validated = $request->validate([
-            'current_password' => ['required', 'string', 'current_password'],
+            'current_password' => $user->hasPassword() ? ['required', 'string', 'current_password'] : ['nullable'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
         ], [
             'current_password.required' => 'Kata sandi saat ini wajib diisi.',
@@ -304,7 +306,7 @@ class AuthController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
-        return back()->with('success', 'Kata sandi berhasil diperbarui!');
+        return back()->with('success', 'Kata sandi berhasil disimpan! Sekarang Anda juga bisa masuk dengan email dan kata sandi.');
     }
 
     /**

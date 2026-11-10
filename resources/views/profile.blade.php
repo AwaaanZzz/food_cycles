@@ -228,13 +228,20 @@
                     </div>
                     <div>
                         <h2 class="text-base font-bold text-slate-900 dark:text-white">Keamanan & Sandi</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Ubah kata sandi akun untuk menjaga keamanan</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            @if($user->hasPassword())
+                                Ubah kata sandi akun untuk menjaga keamanan
+                            @else
+                                Akun ini masuk dengan Google. Buat kata sandi jika ingin juga bisa masuk dengan email.
+                            @endif
+                        </p>
                     </div>
                 </div>
 
                 <form action="{{ route('profile.password') }}" method="POST" class="space-y-4">
                     @csrf
 
+                    @if($user->hasPassword())
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <label for="current_password" class="label">
@@ -251,6 +258,7 @@
                             <p class="input-error">{{ $message }}</p>
                         @enderror
                     </div>
+                    @endif
 
                     <div>
                         <label for="password" class="label">
@@ -276,7 +284,7 @@
                     <div class="pt-2">
                         <button type="submit" 
                             class="btn btn-primary w-full">
-                            Perbarui Kata Sandi
+                            {{ $user->hasPassword() ? 'Perbarui Kata Sandi' : 'Buat Kata Sandi' }}
                         </button>
                     </div>
                 </form>
@@ -296,12 +304,14 @@
                 <form x-show="open" x-cloak method="POST" action="{{ route('profile.destroy') }}" class="mt-4 space-y-3">
                     @csrf
                     @method('DELETE')
+                    @if($user->hasPassword())
                     <div>
                         <label for="delete_password" class="label">Kata sandi Anda</label>
                         <input id="delete_password" name="delete_password" type="password" required autocomplete="current-password"
                                class="input">
                         @error('delete_password') <p class="input-error">{{ $message }}</p> @enderror
                     </div>
+                    @endif
                     <div>
                         <label for="delete_confirm" class="label">Ketik <span class="font-bold text-rose-600">HAPUS</span> untuk konfirmasi</label>
                         <input id="delete_confirm" name="delete_confirm" type="text" required autocomplete="off"

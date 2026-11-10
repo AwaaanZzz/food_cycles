@@ -4,6 +4,8 @@
 
 @section('content')
 <x-auth-layout title="Selamat datang kembali" subtitle="Masuk untuk melanjutkan memasak bersama FoodCycle.">
+    <x-google-button label="Masuk dengan Google" />
+
     <form class="space-y-5" action="{{ route('login') }}" method="POST" x-data="{ show: false }">
         @csrf
         <div>

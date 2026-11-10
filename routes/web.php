@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\CookingAssistantController;
 use App\Http\Controllers\MealPlanController;
 use App\Http\Controllers\PantryController;
@@ -26,6 +27,11 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
     Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
     Route::post('/register', [AuthController::class, 'register']);
+
+    // One-click sign in / sign up with Google
+    Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])
+        ->middleware('throttle:10,1')->name('auth.google.callback');
 
     // Forgot / reset password
     Route::get('/forgot-password', [PasswordResetController::class, 'showRequestForm'])->name('password.request');
