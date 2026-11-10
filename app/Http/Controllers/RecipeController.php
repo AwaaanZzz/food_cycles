@@ -22,11 +22,6 @@ class RecipeController extends Controller
     {
         $user = Auth::user();
 
-        $recentRecipes = Recipe::where('user_id', $user->id)
-            ->latest()
-            ->take(6)
-            ->get();
-
         $stats = [
             'total_generated' => Recipe::where('user_id', $user->id)->count(),
             'total_saved' => Recipe::where('user_id', $user->id)->where('is_saved', true)->count(),
@@ -51,10 +46,10 @@ class RecipeController extends Controller
             'month' => now()->translatedFormat('F Y'),
         ];
 
-        // "Dari komunitas": top recommendations from other users' recipes
+        // Community feed: top-ranked recipes from all users
         $communityRecipes = app(CommunityRecommender::class)->recommend($user)->take(6);
 
-        return view('dashboard', compact('user', 'recentRecipes', 'stats', 'expiringItems', 'monthStats', 'communityRecipes'));
+        return view('dashboard', compact('user', 'stats', 'expiringItems', 'monthStats', 'communityRecipes'));
     }
 
     /**

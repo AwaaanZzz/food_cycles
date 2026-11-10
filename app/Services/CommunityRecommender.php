@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Ranks recipes other people generated for one user.
+ * Ranks the community feed (everyone's recipes, including the user's own) for one user.
  *
  * Score = pantry match (anti-waste) + popularity + freshness + personal habits.
  * Each recipe also gets a short "reason" label from its strongest signal.
@@ -23,12 +23,11 @@ class CommunityRecommender
 
     /**
      * Ranked recommendations for $user (sorted, best first).
-     * Each recipe gets ->rec_score, ->rec_reason, ->saved_copy_id (user's copy, if any).
+     * Each recipe gets ->rec_score, ->rec_reason, ->is_own, ->saved_copy_id (user's copy, if any).
      */
     public function recommend(User $user): Collection
     {
         $candidates = Recipe::community()
-            ->where('user_id', '!=', $user->id)
             ->with('user:id,name')
             ->withCount('savedCopies')
             ->latest()
@@ -56,7 +55,7 @@ class CommunityRecommender
             ->pluck('id', 'saved_from_id');
 
         // --- Scoring --------------------------------------------------------
-        $scored = $candidates->map(function (Recipe $r) use ($pantryNames, $expiringNames, $favType, $avgCost, $savedMap) {
+        $scored = $candidates->map(function (Recipe $r) use ($user, $pantryNames, $expiringNames, $favType, $avgCost, $savedMap) {
             $ingredientNames = collect($r->ingredients ?? [])
                 ->map(fn ($i) => Str::lower(is_array($i) ? ($i['name'] ?? '') : (string) $i))
                 ->filter();
@@ -72,8 +71,15 @@ class CommunityRecommender
                     + ($avgCost > 0 && abs($r->estimated_cost - $avgCost) <= $avgCost * 0.3 ? 1 : 0),
             ];
 
+            $r->is_own = $r->user_id === $user->id;
+            if ($r->is_own) {
+                // My own recipes only rank by freshness/popularity, so others' recipes come first
+                $signals['pantry'] = 0;
+                $signals['habit'] = 0;
+            }
+
             $r->rec_score = round(array_sum($signals), 3);
-            $r->rec_reason = $this->reason($signals, $matches->count(), $expiringMatches->count(), $r);
+            $r->rec_reason = $r->is_own ? 'Resep Anda' : $this->reason($signals, $matches->count(), $expiringMatches->count(), $r);
             $r->saved_copy_id = $savedMap[$r->id] ?? null;
 
             return $r;

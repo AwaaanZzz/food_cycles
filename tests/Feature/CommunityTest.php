@@ -20,7 +20,7 @@ class CommunityTest extends TestCase
         ], $attrs));
     }
 
-    public function test_feed_shows_other_users_recipes_but_not_mine_or_hidden_ones(): void
+    public function test_feed_shows_everyones_recipes_but_not_hidden_ones(): void
     {
         $me = User::factory()->create();
         $mine = $this->communityRecipe(['user_id' => $me->id, 'title' => 'Resep Milik Saya']);
@@ -28,11 +28,12 @@ class CommunityTest extends TestCase
         $hidden = $this->communityRecipe(['title' => 'Resep Rahasia', 'is_community' => false]);
 
         $this->actingAs($me)->get(route('dashboard'))
-            ->assertOk()->assertSee('Dari komunitas')->assertSee('Nasi Goreng Tetangga');
+            ->assertOk()->assertSee('Resep dari komunitas')->assertSee('Nasi Goreng Tetangga')
+            ->assertSee('Resep Milik Saya')->assertSee('Resep Anda')->assertDontSee('Resep Rahasia');
 
         $this->actingAs($me)->get(route('community.index'))
-            ->assertOk()->assertSee('Nasi Goreng Tetangga')
-            ->assertDontSee('Resep Milik Saya')->assertDontSee('Resep Rahasia');
+            ->assertOk()->assertSee('Nasi Goreng Tetangga')->assertSee('Resep Milik Saya')
+            ->assertDontSee('Resep Rahasia');
 
         $this->actingAs($me)->get(route('community.show', $other->id))->assertOk()->assertSee($other->user->name);
         $this->actingAs($me)->get(route('community.show', $hidden->id))->assertNotFound();
