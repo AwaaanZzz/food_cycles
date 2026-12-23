@@ -365,6 +365,7 @@ class FoodCycleTest extends TestCase
         $this->actingAs($user->fresh())->get(route('profile'))->assertOk()->assertSee('value="terong" checked', false);
 
         $this->actingAs($user)->patch(route('profile.character'), ['character' => 'huruf'])->assertSessionHas('success');
+        $this->actingAs($user->fresh())->get(route('dashboard'))->assertOk()->assertSee('<span class="avatar is-letter">A</span>', false);
 
         $this->actingAs($user)->patchJson(route('profile.character'), ['character' => '../rahasia'])->assertUnprocessable();
         foreach (\App\Support\Character::ALL as $key => $who) {

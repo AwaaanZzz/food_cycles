@@ -13,6 +13,8 @@
     ];
     $url = fn (string $route) => route(str_replace('.*', '.index', $route));
     $user = auth()->user();
+    $face = $user ? \App\Support\Character::of($user) : '';
+    $letter = mb_strtoupper(mb_substr($user->name ?? '', 0, 1));
     $guide = 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z';
     $sliders = 'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.8v4.4M8 14.8v4.4';
     $person = 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 14a7 7 0 0 0-7 7h14a7 7 0 0 0-7-7z';
@@ -25,7 +27,7 @@
         <a href="{{ route('register') }}" class="glass-cta hidden sm:inline-flex">Daftar gratis</a>
     </x-glass-header>
 @else
-    <x-glass-header :sticky="true" :mascot="true" :tone="$tone" :home="route('dashboard')">
+    <x-glass-header :sticky="true" :mascot="true" :tone="$tone" :switch="false" :home="route('dashboard')">
         <x-slot:nav>
             @foreach($links as [$route, $label])
                 <a href="{{ $url($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif>{{ $label }}</a>
@@ -33,13 +35,8 @@
         </x-slot:nav>
 
         <div class="flex items-center gap-1 max-nav:hidden">
-            <button type="button" class="glass-button" @click="$store.app.openDemo = true" title="Panduan" aria-label="Buka panduan penggunaan"><x-icon :d="$guide" /></button>
-            <button type="button" class="glass-button" @click="$store.app.showPrefsModal = true" title="Preferensi dapur dan diet" aria-label="Preferensi dapur dan diet"><x-icon :d="$sliders" /></button>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="glass-button" title="Keluar" aria-label="Keluar dari akun"><x-icon :d="$exit" /></button>
-            </form>
-            <a href="{{ route('profile') }}" class="glass-me" title="Profil" aria-label="Profil {{ $user->name }}" @if(request()->routeIs('profile')) aria-current="page" @endif>{{ mb_substr($user->name, 0, 1) }}</a>
+            <button type="button" class="glass-word" @click="$store.app.openDemo = true">Panduan</button>
+            <a href="{{ route('profile') }}" class="glass-word glass-me" @if(request()->routeIs('profile')) aria-current="page" @endif><x-avatar :character="$face" :letter="$letter" />Profil</a>
         </div>
 
         <x-slot:menu>
@@ -47,7 +44,7 @@
                 <a href="{{ $url($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif><x-icon :d="$icon" />{{ $label }}</a>
             @endforeach
             <div class="my-2 border-t-2 border-dashed border-[#b9cbe0] dark:border-[#3a5482]"></div>
-            <button type="button" @click="$store.app.showPrefsModal = true"><x-icon :d="$sliders" />Preferensi dapur dan diet</button>
+            <button type="button" @click="$store.app.showPrefsModal = true"><x-icon :d="$sliders" />Alat dapur dan pola makan</button>
             <button type="button" @click="$store.app.openDemo = true"><x-icon :d="$guide" />Panduan</button>
             <a href="{{ route('profile') }}" @if(request()->routeIs('profile')) aria-current="page" @endif><x-icon :d="$person" />Profil</a>
             <form method="POST" action="{{ route('logout') }}">
@@ -58,11 +55,11 @@
     </x-glass-header>
 
     <nav class="glass-dock" aria-label="Navigasi bawah">
-        @foreach([$links[0], $links[2], null, ['pantry.*', 'Stok', $links[4][2]], ['profile', 'Profil', $person]] as $link)
+        @foreach([$links[0], $links[1], null, ['pantry.*', 'Stok', $links[4][2]], ['profile', 'Profil', $person]] as $link)
             @if($link)
-                <a href="{{ $url($link[0]) }}" @if(request()->routeIs($link[0])) aria-current="page" @endif><x-icon :d="$link[2]" />{{ $link[1] }}</a>
+                <a href="{{ $url($link[0]) }}" @if(request()->routeIs($link[0])) aria-current="page" @endif>@if($link[0] === 'profile')<x-avatar :character="$face" :letter="$letter" />@else<x-icon :d="$link[2]" />@endif{{ $link[1] }}</a>
             @else
-                <a href="{{ route('dashboard') }}#ai-workspace" class="glass-dock-add" aria-label="Buat resep baru"><x-icon d="M12 5v14M5 12h14" :width="2.6" /></a>
+                <a href="{{ route('dashboard') }}#ai-workspace" class="glass-dock-add" aria-label="Buat resep baru"><span><x-icon d="M12 5v14M5 12h14" :width="2.6" /></span>Resep</a>
             @endif
         @endforeach
     </nav>

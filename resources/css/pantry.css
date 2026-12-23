@@ -611,7 +611,7 @@
     .tray {
         position: fixed;
         z-index: 39;
-        bottom: calc(88px + env(safe-area-inset-bottom));
+        bottom: calc(108px + env(safe-area-inset-bottom)); /* above the yellow button of the dock */
         left: 50%;
         display: flex;
         width: calc(100% - 24px);
