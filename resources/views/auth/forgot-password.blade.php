@@ -2,20 +2,24 @@
 
 @section('title', 'Lupa Kata Sandi - FoodCycle')
 
+@section('shell', 'guest')
+
+@section('guest_header')
+    <x-glass-header>
+        <a href="{{ route('login') }}" class="glass-cta">Masuk</a>
+    </x-glass-header>
+@endsection
+
 @section('content')
-<x-auth-layout title="Lupa kata sandi?" subtitle="Masukkan email akun Anda. Kami akan mengirim tautan untuk membuat kata sandi baru.">
-    <form class="space-y-5" action="{{ route('password.email') }}" method="POST">
+<x-auth-layout title="Lupa kata sandi?" subtitle="Masukkan email akunmu. Kami akan mengirim tautan untuk membuat kata sandi baru.">
+    <form class="space-y-[18px]" action="{{ route('password.email') }}" method="POST">
         @csrf
-        <div>
-            <label for="email" class="label">Email</label>
-            <input id="email" name="email" type="email" autocomplete="email" required autofocus value="{{ old('email') }}" placeholder="nama@email.com" class="input">
-            @error('email') <p class="input-error">{{ $message }}</p> @enderror
-        </div>
-        <button type="submit" class="btn btn-primary w-full py-3">Kirim Tautan Reset</button>
+        <x-auth-field name="email" label="Email" type="email" :value="old('email')" autocomplete="email" placeholder="nama@email.com" required autofocus />
+        <button type="submit" class="btn-sun w-full">Kirim tautan reset</button>
     </form>
 
     <x-slot:footer>
-        Sudah ingat? <a href="{{ route('login') }}" class="font-semibold text-brand-600 hover:text-brand-800 dark:text-brand-400">Kembali masuk</a>
+        Sudah ingat? <a href="{{ route('login') }}" class="guest-link text-brand-700 dark:text-[#a9cbff]">Kembali masuk</a>
     </x-slot:footer>
 </x-auth-layout>
 @endsection

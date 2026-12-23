@@ -16,7 +16,7 @@ class FoodCycleTest extends TestCase
 
     public function test_guest_sees_landing_page_and_user_goes_to_dashboard(): void
     {
-        $this->get('/')->assertOk()->assertSee('tanpa sisa', false)->assertSee('Mulai Gratis')
+        $this->get('/')->assertOk()->assertSee('tanpa sisa', false)->assertSee('Ada apa di kulkasmu?')->assertSee('Daftar gratis')
             ->assertSee('<meta property="og:title"', false);
 
         $this->actingAs(User::factory()->create())->get('/')->assertRedirect(route('dashboard'));
@@ -43,7 +43,7 @@ class FoodCycleTest extends TestCase
     {
         $response = $this->get(route('register'));
         $response->assertStatus(200);
-        $response->assertSee('Buat akun FoodCycle');
+        $response->assertSee('Daftar gratis')->assertSee('Ulangi kata sandi');
     }
 
     public function test_new_users_can_register_with_preferences(): void

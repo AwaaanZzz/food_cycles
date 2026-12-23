@@ -2,56 +2,52 @@
 
 @section('title', 'Daftar - FoodCycle')
 
+@section('shell', 'guest')
+
+@section('guest_header')
+    <x-glass-header>
+        <a href="{{ route('login') }}" class="glass-cta">Masuk</a>
+    </x-glass-header>
+@endsection
+
 @section('content')
-<x-auth-layout title="Buat akun FoodCycle" subtitle="Gratis. Mulai susun resep dari bahan yang Anda punya." :wide="true">
+<x-auth-layout title="Daftar gratis" :wide="true" headline="Mulai dari isi kulkasmu"
+               lead="Susun resep dari bahan sisa, atur menu 7 hari dalam satu anggaran, dan dapat pengingat sebelum bahan kedaluwarsa.">
     <x-google-button label="Daftar dengan Google" />
 
-    <form class="space-y-5" action="{{ route('register') }}" method="POST" x-data="{ show: false }">
+    <form class="space-y-4" action="{{ route('register') }}" method="POST">
         @csrf
-        <div>
-            <label for="name" class="label">Nama lengkap</label>
-            <input id="name" name="name" type="text" autocomplete="name" required autofocus value="{{ old('name') }}" placeholder="Nama Anda" class="input">
-            @error('name') <p class="input-error">{{ $message }}</p> @enderror
-        </div>
+        <x-auth-field name="name" label="Nama lengkap" :value="old('name')" autocomplete="name" placeholder="Nama kamu" required autofocus />
+        <x-auth-field name="email" label="Email" type="email" :value="old('email')" autocomplete="email" placeholder="nama@email.com" required />
 
         <div>
-            <label for="email" class="label">Email</label>
-            <input id="email" name="email" type="email" autocomplete="email" required value="{{ old('email') }}" placeholder="nama@email.com" class="input">
-            @error('email') <p class="input-error">{{ $message }}</p> @enderror
-        </div>
-
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-                <label for="password" class="label">Kata sandi</label>
-                <input id="password" name="password" :type="show ? 'text' : 'password'" required autocomplete="new-password" placeholder="Minimal 6 karakter" class="input">
-                @error('password') <p class="input-error">{{ $message }}</p> @enderror
+            <div class="grid gap-x-3 gap-y-4 sm:grid-cols-2">
+                <x-auth-field name="password" label="Kata sandi" :secret="true" autocomplete="new-password" placeholder="Minimal 6 karakter" required />
+                <x-auth-field name="password_confirmation" label="Ulangi kata sandi" :secret="true" autocomplete="new-password" placeholder="Ketik sekali lagi" required />
             </div>
-            <div>
-                <label for="password_confirmation" class="label">Ulangi kata sandi</label>
-                <input id="password_confirmation" name="password_confirmation" :type="show ? 'text' : 'password'" required autocomplete="new-password" placeholder="Ulangi kata sandi" class="input">
-            </div>
+            <label class="mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-base">
+                <input type="checkbox" class="guest-check" x-model="show"> Tampilkan kata sandi
+            </label>
         </div>
-        <label class="-mt-2 flex cursor-pointer items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <input type="checkbox" class="checkbox" x-model="show"> Tampilkan kata sandi
-        </label>
 
         <fieldset>
-            <legend class="label">Preferensi diet <span class="font-normal text-slate-400">(bisa diubah nanti)</span></legend>
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <legend class="guest-label">Pola makanmu <span class="font-normal text-ink-soft dark:text-[#b4c5de]">(bisa diubah nanti)</span></legend>
+            <div class="mt-2 grid grid-cols-2 gap-2">
                 @foreach(['Halal', 'Vegetarian', 'Rendah Gula', 'Tinggi Protein'] as $diet)
-                    <label class="flex cursor-pointer select-none items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm transition hover:border-slate-300 has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50/60 dark:border-slate-700 dark:has-[:checked]:border-brand-600 dark:has-[:checked]:bg-brand-950/40">
-                        <input type="checkbox" name="dietary_preferences[]" value="{{ $diet }}" @checked(in_array($diet, old('dietary_preferences', ['Halal']))) class="checkbox">
-                        <span class="font-medium text-slate-700 dark:text-slate-300">{{ $diet }}</span>
+                    <label class="diet-option group">
+                        <input type="checkbox" name="dietary_preferences[]" value="{{ $diet }}" @checked(in_array($diet, old('dietary_preferences', ['Halal']))) class="sr-only">
+                        {{ ucfirst(strtolower($diet)) }}
+                        <svg class="hidden size-[15px] group-has-checked:block" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>
                     </label>
                 @endforeach
             </div>
         </fieldset>
 
-        <button type="submit" class="btn btn-primary w-full py-3">Buat Akun</button>
+        <button type="submit" class="btn-sun mt-1.5 w-full">Daftar</button>
     </form>
 
     <x-slot:footer>
-        Sudah punya akun? <a href="{{ route('login') }}" class="font-semibold text-brand-600 hover:text-brand-800 dark:text-brand-400">Masuk</a>
+        Sudah punya akun? <a href="{{ route('login') }}" class="guest-link text-brand-700 dark:text-[#a9cbff]">Masuk</a>
     </x-slot:footer>
 </x-auth-layout>
 @endsection

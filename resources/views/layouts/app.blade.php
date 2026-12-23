@@ -53,10 +53,10 @@
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="{{ asset('images/mascot.png') }}">
 
-    <!-- Google Fonts: Plus Jakarta Sans -->
+    <!-- Google Fonts: Plus Jakarta Sans (text), Lilita One (guest page headings) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Styles & Scripts via Vite -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -66,7 +66,9 @@
         [x-cloak] { display: none !important; }
     </style>
 </head>
-<body class="min-h-full flex flex-col bg-slate-50 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-100 pb-20 lg:pb-0 selection:bg-brand-100 selection:text-brand-900 dark:selection:bg-brand-900 dark:selection:text-brand-100"
+{{-- Guest pages set @section('shell', 'guest'): they bring their own header, messages and footer --}}
+@php $guestShell = trim($__env->yieldContent('shell')) === 'guest'; @endphp
+<body class="min-h-full flex flex-col bg-slate-50 text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-100 {{ $guestShell ? '' : 'pb-20 lg:pb-0' }} selection:bg-brand-100 selection:text-brand-900 dark:selection:bg-brand-900 dark:selection:text-brand-100"
       x-data
       @keydown.escape.window="if (window.Alpine && window.Alpine.store('app')) { $store.app.showPrefsModal = false; $store.app.openDemo = false; $store.app.mobileMenuOpen = false; }">
 
@@ -88,6 +90,9 @@
         $sliders = 'M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4';
     @endphp
 
+    @if($guestShell)
+        @yield('guest_header')
+    @else
     <!-- Top bar -->
     <header class="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-950/80">
         <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
@@ -198,6 +203,7 @@
         </div>
         @endauth
     </header>
+    @endif
 
     @auth
     <!-- Mobile bottom navigation -->
@@ -230,6 +236,7 @@
     </nav>
     @endauth
 
+    @unless($guestShell)
     <!-- Notifications -->
     <div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         @auth
@@ -244,31 +251,15 @@
         @endif
         @endauth
 
-        @php
-            $flashStyles = [
-                'success' => ['bg-emerald-50 text-emerald-900 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:ring-emerald-900', 'text-emerald-600 dark:text-emerald-400', 'M5 13l4 4L19 7'],
-                'warning' => ['bg-amber-50 text-amber-900 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900', 'text-amber-600 dark:text-amber-400', 'M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z'],
-                'error' => ['bg-rose-50 text-rose-900 ring-rose-200 dark:bg-rose-950/40 dark:text-rose-200 dark:ring-rose-900', 'text-rose-600 dark:text-rose-400', 'M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'],
-            ];
-        @endphp
-        @foreach($flashStyles as $key => [$box, $iconColor, $iconPath])
-            @if(session($key))
-            <div x-data="{ show: true }" x-show="show" x-transition.opacity role="{{ $key === 'error' ? 'alert' : 'status' }}"
-                 class="mt-4 flex items-start gap-3 rounded-xl px-4 py-3 text-sm ring-1 ring-inset {{ $box }}">
-                <svg class="mt-0.5 h-5 w-5 shrink-0 {{ $iconColor }}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}"/></svg>
-                <p class="flex-1 font-medium">{{ session($key) }}</p>
-                <button type="button" @click="show = false" class="-m-1 rounded-md p-1 opacity-60 hover:opacity-100 cursor-pointer" aria-label="Tutup notifikasi">
-                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
-            @endif
-        @endforeach
+        <x-flash />
     </div>
+    @endunless
 
     <main id="main" class="flex-1">
         @yield('content')
     </main>
 
+    @unless($guestShell)
     <footer class="mt-16 border-t border-slate-200/80 dark:border-slate-800">
         <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:px-6 lg:px-8 dark:text-slate-400">
             <div class="flex items-center gap-3">
@@ -279,6 +270,7 @@
             <p>&copy; {{ date('Y') }} FoodCycle. Estimasi harga & gizi dihitung oleh AI.</p>
         </div>
     </footer>
+    @endunless
 
     <!-- MODAL PANDUAN -->
     <div x-data="{ step: 1 }"

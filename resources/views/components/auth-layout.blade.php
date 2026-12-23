@@ -1,51 +1,62 @@
-@props(['title', 'subtitle' => null, 'wide' => false])
+@props([
+    'title',
+    'subtitle' => null,
+    'wide' => false,
+    'headline' => 'Mau masak apa hari ini?',
+    'lead' => 'Stok dapur, menu mingguan, dan resep yang kamu simpan masih ada di sini.',
+])
 
-{{-- Shared shell for login / register / password / verification pages: brand panel + form card --}}
-<div class="mx-auto grid min-h-[calc(100vh-4rem)] max-w-7xl grid-cols-1 lg:grid-cols-2 lg:gap-12 lg:px-8">
-    <!-- Brand panel (desktop) -->
-    <aside class="relative my-8 hidden overflow-hidden rounded-3xl bg-brand-700 p-10 text-white lg:flex lg:flex-col lg:justify-between">
-        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.18),transparent_55%)]"></div>
-        <div class="pointer-events-none absolute -bottom-24 -left-16 h-72 w-72 rounded-full bg-tomato-500/30 blur-3xl"></div>
+{{-- Shared shell for login / register / password / verification pages: the form is a card standing on a fridge shelf.
+     Password fields (see <x-auth-field secret>) use `show`; the mascot ducks while one is being typed.
+     Logged-in users (email verification) keep the normal app header, so the page only makes room for the glass one for guests. --}}
+<div class="flex min-h-full flex-col bg-ice text-[17px]/[1.6] text-ink dark:bg-night-ice dark:text-slate-50 @guest min-h-screen @endguest"
+     x-data="{ show: false, typing: false }"
+     @focusin="typing = $event.target.matches('[data-secret]')" @focusout="typing = false">
 
-        <div class="relative">
-            <p class="text-sm font-semibold text-brand-100">FoodCycle AI</p>
-            <h2 class="mt-3 max-w-md text-3xl font-bold leading-tight tracking-tight">Masak enak, hemat, dan tanpa sisa.</h2>
-            <ul class="mt-8 space-y-4 text-sm text-brand-50/90">
-                @foreach([
-                    'Resep dari bahan sisa di kulkas dan alat masak yang Anda punya',
-                    'Menu sesuai anggaran, lengkap dengan harga tiap bahan',
-                    'Pengingat bahan hampir kedaluwarsa dan menu 7 hari',
-                ] as $point)
-                    <li class="flex gap-3">
-                        <svg class="mt-0.5 h-5 w-5 shrink-0 text-brand-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                        {{ $point }}
-                    </li>
-                @endforeach
-            </ul>
-        </div>
-        <img src="{{ asset('images/mascot.png') }}" alt="" class="relative w-44 self-end drop-shadow-2xl">
-    </aside>
+    <div data-ground="dark" class="flex flex-1 flex-col overflow-hidden bg-brand-700 text-white">
+        <div class="guest-wrap grid flex-1 justify-center gap-18 pt-[184px] sm:pt-48 @auth !pt-32 @endauth {{ $wide ? 'grid-cols-[minmax(0,500px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)]' : 'grid-cols-[minmax(0,460px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]' }}">
 
-    <!-- Form -->
-    <section class="flex items-center justify-center px-4 py-10 sm:px-6">
-        <div class="w-full {{ $wide ? 'max-w-lg' : 'max-w-md' }}">
-            <div class="mb-8">
-                <img src="{{ asset('images/mascot.png') }}" alt="" class="mb-5 h-12 w-auto lg:hidden">
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{{ $title }}</h1>
-                @if($subtitle)<p class="mt-1.5 text-sm text-slate-500 dark:text-slate-400">{{ $subtitle }}</p>@endif
-            </div>
-
-            @if(session('status'))
-                <div class="mb-5 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-900" role="status">
-                    {{ session('status') }}
+            <!-- Headline and shelves (desktop) -->
+            <aside class="hidden flex-col justify-between gap-11 lg:flex">
+                <div>
+                    <p class="font-display text-[clamp(52px,6.4vw,92px)]/[0.98] text-balance text-cream">{{ $headline }}</p>
+                    <p class="mt-5 max-w-[30em] text-[19px]/[1.6] text-[#e4eefc]">{{ $lead }}</p>
                 </div>
-            @endif
+                @foreach($wide ? [['tomat', 'tahu', 'sawi', 'wortel'], ['nasi', 'telur', 'tempe', 'cabai']] : [['nasi', 'telur', 'tempe', 'cabai']] as $shelf)
+                    <div class="grid grid-cols-4 items-end gap-7 {{ $loop->last ? '' : 'shelf-behind' }}" aria-hidden="true">
+                        @foreach($shelf as $food)
+                            <x-dynamic-component :component="'food.' . $food" class="max-w-[132px]" />
+                        @endforeach
+                    </div>
+                @endforeach
+            </aside>
 
-            {{ $slot }}
+            <!-- Form card -->
+            <section class="relative isolate z-[1] w-full self-end">
+                <img src="{{ asset('images/mascot.png') }}" alt="" class="mascot-peek" :class="typing && !show && 'is-hiding'">
+                <div data-ground="theme" class="relative z-[1] rounded-t-md bg-white px-[22px] pt-10 pb-6 text-ink sm:px-9 sm:pt-[42px] dark:bg-[#13274b] dark:text-slate-50">
+                    <h1 class="font-display text-[38px]/[1.05] text-balance">{{ $title }}</h1>
+                    @if($subtitle)<p class="mt-2.5 text-base text-ink-soft dark:text-[#b4c5de]">{{ $subtitle }}</p>@endif
 
-            @isset($footer)
-                <p class="mt-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ $footer }}</p>
-            @endisset
+                    @guest<x-flash />@endguest
+                    @if(session('status'))
+                        <div class="mt-4 rounded-lg bg-[#d8f3c8] px-4 py-3 text-base font-medium text-ink" role="status">{{ session('status') }}</div>
+                    @endif
+
+                    <div class="mt-5">{{ $slot }}</div>
+
+                    @isset($footer)
+                        <p class="mt-3.5 text-center text-base/[44px]">{{ $footer }}</p>
+                    @endisset
+                </div>
+            </section>
         </div>
-    </section>
+    </div>
+
+    <div class="shelf-board" data-ground="theme"></div>
+    @guest
+        <footer data-ground="theme" class="guest-wrap pt-[18px] pb-5 text-[15px]/normal text-ink-soft dark:text-[#b4c5de]">
+            &copy; {{ date('Y') }} FoodCycle. Estimasi harga dan gizi dihitung oleh AI.
+        </footer>
+    @endguest
 </div>

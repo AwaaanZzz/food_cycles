@@ -3,20 +3,17 @@
 @section('title', 'Verifikasi Email - FoodCycle')
 
 @section('content')
-<x-auth-layout title="Verifikasi email Anda">
-    <div class="card p-6">
-        <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Kami sudah mengirim tautan verifikasi ke <span class="font-semibold text-slate-900 dark:text-white">{{ auth()->user()->email }}</span>.
-            Klik tautan tersebut agar akun Anda bisa dipulihkan jika lupa kata sandi.
-        </p>
-        <form method="POST" action="{{ route('verification.send') }}" class="mt-6">
-            @csrf
-            <button type="submit" class="btn btn-primary w-full">Kirim Ulang Tautan</button>
-        </form>
-    </div>
+<x-auth-layout title="Verifikasi emailmu" headline="Satu langkah lagi" lead="Email yang sudah diverifikasi membuat akunmu bisa dipulihkan kalau lupa kata sandi.">
+    <p class="text-base/[1.6]">
+        Kami sudah mengirim tautan verifikasi ke <span class="font-bold break-words">{{ auth()->user()->email }}</span>. Buka email itu, lalu klik tautannya.
+    </p>
+    <form method="POST" action="{{ route('verification.send') }}" class="mt-6">
+        @csrf
+        <button type="submit" class="btn-sun w-full">Kirim ulang tautan</button>
+    </form>
 
     <x-slot:footer>
-        <a href="{{ route('dashboard') }}" class="font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">Nanti saja, lanjut ke Beranda &rarr;</a>
+        <a href="{{ route('dashboard') }}" class="guest-link text-brand-700 dark:text-[#a9cbff]">Nanti saja, lanjut ke Beranda</a>
     </x-slot:footer>
 </x-auth-layout>
 @endsection
