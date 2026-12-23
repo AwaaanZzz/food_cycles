@@ -99,6 +99,37 @@ class FoodCycleTest extends TestCase
         $this->assertTrue($user->hasCookingTool('Air Fryer'));
     }
 
+    public function test_new_accounts_start_with_tools_that_are_on_the_list(): void
+    {
+        $this->post(route('register'), ['name' => 'Budi', 'email' => 'budi@example.com', 'password' => 'secret123', 'password_confirmation' => 'secret123']);
+        $user = User::where('email', 'budi@example.com')->first();
+        $basic = ['Kompor Gas/Listrik', 'Wajan / Kuali', 'Rice Cooker'];
+        $this->assertSame($basic, $user->available_tools);
+
+        // Accounts from before had short names, and one tool that was never on the list
+        $this->assertSame($basic, \App\Support\KitchenSetup::tools(['Kompor', 'Wajan', 'Spatula', 'Rice Cooker']));
+        $this->assertSame([], \App\Support\KitchenSetup::tools([]));
+
+        foreach ([...\App\Support\KitchenSetup::TOOLS, ...\App\Support\KitchenSetup::DIETS] as $name => $item) {
+            $this->assertFileExists(resource_path('views/components/' . str_replace('.', '/', $item['art']) . '.blade.php'), $name);
+        }
+    }
+
+    public function test_guide_and_preferences_are_on_every_page_after_login(): void
+    {
+        $user = User::factory()->create(['available_tools' => ['Wajan'], 'dietary_preferences' => ['Rendah Gula']]);
+
+        foreach (['dashboard', 'pantry.index', 'profile'] as $page) {
+            $this->actingAs($user)->get(route($page))->assertOk()->assertSee('Catat isi dapurmu')->assertSee('Alat di dapurmu')
+                ->assertSee('value="Wajan / Kuali" x-model="tools" checked', false)->assertSee('value="Rendah Gula" x-model="diets" checked', false)
+                ->assertDontSee('value="Halal" x-model="diets" checked', false);
+        }
+
+        // The guide leads to one of the three forms
+        $this->actingAs($user)->get(route('dashboard', ['cara' => 'foto']))->assertOk()->assertSee('id="tab-FBPB" class="cook-tab" aria-controls="form-FBPB" :disabled="busy" @click="mode = \'FBPB\'; problem = \'\'"', false)->assertSeeInOrder(["mode = 'FBPB'", 'aria-selected="true"'], false);
+        $this->actingAs($user)->get(route('dashboard', ['cara' => 'apa saja']))->assertOk();
+    }
+
     public function test_authenticated_user_can_access_dashboard(): void
     {
         $user = User::factory()->create();

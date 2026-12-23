@@ -2,6 +2,8 @@ import './bootstrap';
 import Alpine from 'alpinejs';
 import fridgeDemo from './fridge-demo';
 import glassBar from './glass-bar';
+import guideBook from './guide-book';
+import kitchenSetup from './kitchen-setup';
 import pantryRacks from './pantry-racks';
 import recipeForms from './recipe-forms';
 import recipePage from './recipe-page';
@@ -16,6 +18,8 @@ Alpine.data('recipeShelf', recipeShelf); // Riwayat and Tersimpan
 Alpine.data('pantryRacks', pantryRacks); // Stok dapur
 Alpine.data('saveHeart', saveHeart); // a dish on those shelves
 Alpine.data('weekMenu', weekMenu); // Menu mingguan
+Alpine.data('guideBook', guideBook); // guide, on every page after login
+Alpine.data('kitchenSetup', kitchenSetup); // preferences, on every page after login
 
 // Global Alpine Store for FoodCycle App State
 Alpine.store('app', {

@@ -1,0 +1,809 @@
+/* ------------------------------------------------------------------
+ | Windows over the page (a <dialog> with .kitchen): the preferences as a kitchen and the guide as a book.
+ | Markup: components/kitchen-setup, guide-book, guide-text, guide-picture.
+ ------------------------------------------------------------------ */
+@layer components {
+    .window {
+        max-width: none;
+        max-height: none;
+        margin: auto;
+        padding: 0;
+        overflow: visible;
+        background: none;
+        font-size: 17px;
+        line-height: 1.5;
+        overscroll-behavior: contain;
+    }
+    .window::backdrop {
+        background: rgb(6 20 48 / 0.66);
+    }
+    .window[open] {
+        animation: window-in 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
+    }
+    @keyframes window-in {
+        from {
+            opacity: 0;
+            transform: translateY(22px);
+        }
+    }
+    .window-close {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        flex: none;
+        cursor: pointer;
+        place-items: center;
+        border-radius: 22px;
+        background: rgb(255 255 255 / 0.16);
+        color: #fff;
+    }
+    .window-close:hover {
+        background: rgb(255 255 255 / 0.28);
+    }
+
+    /* ---------- Preferences ---------- */
+    .setup {
+        width: min(900px, calc(100vw - 24px));
+        max-height: calc(100dvh - 24px);
+        overflow: hidden auto;
+        border-radius: 14px;
+        background: var(--paper);
+    }
+    .setup-wall {
+        padding: 22px 18px 0;
+        background: var(--color-brand-700);
+        color: #fff;
+    }
+    .setup-tools {
+        display: grid;
+        margin: 18px -18px 0;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        row-gap: 14px;
+    }
+    .setup-tool,
+    .setup-diet {
+        position: relative;
+        cursor: pointer;
+
+        > input {
+            position: absolute;
+            z-index: 1;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            opacity: 0;
+        }
+    }
+    .setup-tool {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+    }
+    .setup-art {
+        display: block;
+        width: 84px;
+        margin: 0 auto;
+        transition: transform 0.18s ease-out;
+
+        &.is-blender {
+            width: 47px;
+        }
+        &.is-air-fryer {
+            width: 54px;
+        }
+        &.is-pisau {
+            width: 66px;
+        }
+        &.is-rice-cooker {
+            width: 72px;
+        }
+        &.is-oven {
+            width: 86px;
+        }
+    }
+    .setup-lip {
+        display: grid;
+        height: 48px;
+        margin-top: -1px;
+        padding: 0 4px;
+        place-items: center;
+        border-top: 5px solid var(--lip-edge);
+        background: var(--lip);
+    }
+    .setup-tag {
+        padding: 4px 9px 5px;
+        border-radius: 3px;
+        background: #fff;
+        color: var(--color-ink);
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1.3;
+        white-space: nowrap;
+
+        @media (width < 40rem) {
+            padding-inline: 6px;
+            font-size: 13px;
+        }
+    }
+    /* Not in this kitchen: its shape, as on the shelves of the dashboard */
+    .setup-tool:has(> input:not(:checked)) {
+        .setup-art {
+            opacity: 0.22;
+            filter: brightness(0) invert(1);
+        }
+        .setup-tag {
+            background: none;
+            color: var(--text);
+            outline: 1.5px dashed color-mix(in srgb, var(--text) 45%, transparent);
+            outline-offset: -1.5px;
+        }
+        .setup-tag::before {
+            content: '+ ';
+        }
+    }
+    .setup-tool:hover .setup-art {
+        transform: translateY(-4px);
+    }
+    .setup-tool > :checked + .setup-art {
+        animation: setup-land 0.32s cubic-bezier(0.3, 1.4, 0.5, 1);
+    }
+    @keyframes setup-land {
+        from {
+            transform: translateY(-22px);
+        }
+    }
+    .setup-tool:has(:focus-visible) .setup-tag,
+    .setup-diet:has(:focus-visible) .setup-magnet {
+        outline: 3px solid var(--color-sun);
+        outline-offset: 2px;
+    }
+
+    .setup-door {
+        padding: 24px 18px 20px;
+    }
+    .setup-magnets {
+        display: grid;
+        margin: 18px -6px 0;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px 4px;
+    }
+    .setup-diet {
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.25;
+        text-align: center;
+    }
+    .setup-magnet {
+        position: relative;
+        display: grid;
+        width: 68px;
+        height: 68px;
+        margin: 0 auto 9px;
+        place-items: center;
+        border: 3px solid var(--color-ink);
+        border-radius: 50%;
+        background: #bce0b2;
+        box-shadow: 0 5px 0 -1px rgb(16 40 72 / 0.22);
+        transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1);
+
+        &[data-sign='low'] {
+            background: #bfd9f7;
+        }
+        &[data-sign='none'] {
+            background: #ffc0ab;
+        }
+        &[data-sign='high'] {
+            background: #ffc44d;
+        }
+        > span {
+            display: block;
+            width: 42px;
+        }
+        > svg {
+            position: absolute;
+            right: -7px;
+            bottom: -5px;
+            width: 27px;
+            padding: 2px;
+            border-radius: 50%;
+            background: var(--color-ink);
+            color: #fff;
+        }
+        &[data-sign='none'] > svg {
+            background: #c0320a;
+        }
+    }
+    .setup-diet:nth-child(odd) > :checked + .setup-magnet {
+        transform: rotate(-6deg);
+    }
+    .setup-diet:nth-child(even) > :checked + .setup-magnet {
+        transform: rotate(5deg);
+    }
+    .setup-diet > :not(:checked) + .setup-magnet {
+        border: 1.5px dashed var(--rim);
+        background: none;
+        box-shadow: none;
+
+        > * {
+            opacity: 0.5;
+            filter: grayscale(1);
+        }
+    }
+    .setup-diet:hover > :not(:checked) + .setup-magnet {
+        border-style: solid;
+        background: var(--pick);
+    }
+    .setup-foot {
+        position: sticky;
+        z-index: 2;
+        bottom: 0;
+        display: grid;
+        margin: 20px -18px -20px;
+        padding: 14px 18px 16px;
+        gap: 12px;
+        border-top: 2px dashed var(--dash);
+        background: var(--paper);
+        font-size: 16px;
+        line-height: 1.4;
+    }
+
+    /* ---------- The guide on phones: cards ---------- */
+    .guide {
+        width: min(460px, calc(100vw - 24px));
+    }
+    .book {
+        position: relative;
+        overflow: hidden;
+        border: 9px solid #e1391a;
+        border-radius: 14px;
+        background: var(--color-cream);
+        color: var(--color-ink);
+    }
+    .book-tabs {
+        display: flex;
+        padding: 8px 56px 8px 8px;
+        gap: 2px;
+
+        > button {
+            height: 44px;
+            padding: 0 11px;
+            cursor: pointer;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 700;
+        }
+        > [aria-selected='true'] {
+            background: var(--color-sun);
+        }
+    }
+    .book > .window-close {
+        position: absolute;
+        z-index: 9;
+        top: 8px;
+        right: 6px;
+        background: none;
+        color: var(--color-ink);
+    }
+    .book-pages {
+        display: grid;
+        overflow-x: auto;
+        grid-auto-columns: 100%;
+        grid-template-rows: auto 1fr;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+    }
+    .book-leaf {
+        display: contents;
+    }
+    .book-board,
+    .book-front {
+        display: grid;
+        min-width: 0;
+        grid-row: 2;
+        grid-column: var(--col);
+        scroll-snap-align: start;
+    }
+    .book-back {
+        height: 264px;
+        min-width: 0;
+        grid-row: 1;
+        grid-column: var(--col);
+    }
+    .is-cover > .book-front {
+        display: none;
+    }
+    .book-text {
+        display: flex;
+        padding: 22px 18px 18px;
+        flex-direction: column;
+        align-items: flex-start;
+
+        > h2 {
+            @apply font-display;
+            font-size: 32px;
+            line-height: 1.05;
+            text-wrap: balance;
+        }
+        > p {
+            margin-top: 12px;
+            line-height: 1.5;
+        }
+        > .recipe-button {
+            margin-top: 20px;
+        }
+        > ul {
+            width: 100%;
+            margin-top: 10px;
+        }
+        > ul > li {
+            border-bottom: 2px dashed #d9c9a8;
+        }
+        > ul > li:last-child {
+            border: 0;
+        }
+        > ul a {
+            display: block;
+            padding: 11px 0 12px;
+            font-size: 16px;
+            line-height: 1.35;
+        }
+        > ul b {
+            display: block;
+            color: var(--color-brand-700);
+            font-size: 18px;
+        }
+        > ul a:hover b {
+            text-decoration: underline 2px;
+            text-underline-offset: 3px;
+        }
+        .kitchen-link {
+            color: var(--color-brand-700);
+        }
+    }
+    .book-foot {
+        display: flex;
+        width: 100%;
+        margin-top: auto;
+        padding-top: 22px;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    /* ---------- Its pictures: things on shelves; every place has its own piece of the board ---------- */
+    .book-picture {
+        display: grid;
+        height: 100%;
+        overflow: hidden;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-auto-rows: 1fr;
+        background: var(--color-brand-700);
+
+        > span {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+        i {
+            display: block;
+            width: 62%;
+            max-width: 96px;
+            margin: 0 auto;
+        }
+        .dish {
+            display: block;
+            width: 100%;
+            margin: 0;
+        }
+        b {
+            display: grid;
+            height: 50px;
+            padding: 0 2px;
+            place-content: center;
+            border-top: 5px solid #f3f9ff;
+            background: var(--color-shelf);
+            font-size: 13px;
+            line-height: 1.2;
+            text-align: center;
+        }
+        small {
+            color: var(--color-ink-soft);
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        small.is-soon {
+            color: #c0320a;
+            font-weight: 700;
+        }
+        > .is-extra {
+            display: none;
+        }
+    }
+    .is-ways {
+        i {
+            width: 76%;
+        }
+        > span:nth-child(3) > i {
+            width: 58%;
+        }
+        .receipt {
+            display: grid;
+            width: 62%;
+            padding: 13px 10px 17px;
+            gap: 7px;
+        }
+        s {
+            height: 4px;
+            border-radius: 2px;
+            background: #b9cbe0;
+        }
+        s:nth-child(2) {
+            width: 74%;
+        }
+        em {
+            @apply font-display;
+            margin-top: 3px;
+            font-size: 18px;
+            font-style: normal;
+            line-height: 1;
+        }
+    }
+    .is-steps {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+
+        i {
+            width: 190px;
+            max-width: none;
+        }
+        b {
+            height: 26px;
+        }
+        ol {
+            display: grid;
+            width: max-content;
+            margin: 16px auto 0;
+            padding: 10px 20px 12px;
+            gap: 3px;
+            background: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            transform: rotate(-3deg);
+        }
+        li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        li::before {
+            content: '';
+            width: 20px;
+            height: 20px;
+            border: 2px solid #7c90b0;
+            border-radius: 4px;
+        }
+        .is-done {
+            color: #5a6d8c;
+            text-decoration: line-through;
+        }
+        .is-done::before {
+            border-color: var(--color-ink);
+            background: var(--color-sun) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23102848' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5'/%3E%3C/svg%3E") center / 13px no-repeat;
+        }
+    }
+    .is-days {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+
+        i {
+            width: 88%;
+        }
+        .is-bag {
+            width: 64%;
+        }
+        b {
+            height: 36px;
+            font-size: 12.5px;
+        }
+    }
+
+    @media (min-width: 40rem) {
+        .setup-wall {
+            padding: 26px 32px 0;
+        }
+        .setup-tools {
+            margin: 14px -32px 0;
+            padding: 0;
+            grid-template-columns: repeat(20, minmax(0, 1fr));
+        }
+        .setup-tool {
+            grid-column: span 4;
+        }
+        .setup-tool:nth-child(n + 6) {
+            grid-column: span 5;
+        }
+        .setup-art {
+            width: 122px;
+
+            &.is-blender {
+                width: 58px;
+            }
+            &.is-air-fryer {
+                width: 68px;
+            }
+            &.is-pisau {
+                width: 84px;
+            }
+            &.is-rice-cooker {
+                width: 94px;
+            }
+            &.is-oven {
+                width: 112px;
+            }
+        }
+        .setup-tag {
+            font-size: 15px;
+        }
+        .setup-door {
+            padding: 24px 32px 20px;
+        }
+        .setup-magnets {
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+        }
+        .setup-foot {
+            display: flex;
+            margin: 20px -32px -20px;
+            padding: 16px 32px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+        }
+        .setup-foot > .btn-sun {
+            flex: none;
+        }
+    }
+
+    /* ---------- From 60rem the guide is a book with leaves that turn ---------- */
+    @media (min-width: 60rem) {
+        .guide {
+            width: min(940px, calc(100vw - 170px));
+            padding: 14px 0;
+            translate: -50px; /* room for the tabs on the right */
+        }
+        .book {
+            height: 560px;
+            overflow: visible;
+            border: 0;
+            background: none;
+            perspective: 2600px;
+            transition: transform 0.95s cubic-bezier(0.5, 0.02, 0.2, 1);
+        }
+        .book:not([data-open]) {
+            transform: translateX(-25%);
+        }
+        .book-pages {
+            display: block;
+            overflow: visible;
+        }
+        /* Covers: a red board that shows around the pages */
+        .book-board,
+        .book-leaf {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            display: block;
+            width: 50%;
+            height: 100%;
+        }
+        .book-board,
+        .is-cover > * {
+            border: 5px solid var(--color-ink);
+            background: #e1391a;
+        }
+        .book-board {
+            padding: 11px 11px 11px 0;
+            border-left: 0;
+            border-radius: 0 18px 18px 0;
+            box-shadow: 0 34px 60px -24px rgb(6 24 62 / 0.8);
+        }
+        .book-leaf {
+            z-index: calc(var(--count) - var(--leaf));
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            transition:
+                transform 0.95s cubic-bezier(0.5, 0.02, 0.2, 1),
+                z-index 0s 0.42s;
+        }
+        .book-leaf.is-turned {
+            z-index: calc(var(--leaf) + 1);
+            transform: rotateY(-180deg);
+        }
+        .book-front,
+        .book-back,
+        .is-cover > .book-front {
+            position: absolute;
+            inset: 0;
+            display: block;
+            height: auto;
+            backface-visibility: hidden;
+        }
+        .book-back {
+            transform: rotateY(180deg);
+        }
+        .book-leaf:not(.is-cover) > * {
+            inset: 16px 16px 16px 0;
+        }
+        .is-cover > .book-front {
+            display: grid;
+            cursor: pointer;
+            place-content: center;
+            justify-items: center;
+            gap: 20px;
+            border-radius: 5px 18px 18px 5px;
+            text-align: center;
+        }
+        .is-cover > .book-front::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 24px;
+            width: 5px;
+            background: #bd2c11;
+        }
+        .is-cover > .book-back {
+            padding: 11px 0 11px 11px;
+            border-right: 0;
+            border-radius: 18px 0 0 18px;
+        }
+        .book-text,
+        .book-picture {
+            height: 100%;
+            background-color: var(--color-cream);
+        }
+        .book-text {
+            padding: 40px 38px 28px 42px;
+            border-radius: 0 6px 6px 0;
+            background-image: linear-gradient(90deg, rgb(120 84 30 / 0.2), transparent 34px);
+
+            > h2 {
+                font-size: 42px;
+            }
+            > p {
+                margin-top: 16px;
+                font-size: 18px;
+            }
+            > .recipe-button {
+                margin-top: 26px;
+            }
+        }
+        /* The picture is printed on the page, with a margin around it */
+        .book-back > .book-picture {
+            border: 22px solid var(--color-cream);
+            border-radius: 6px 0 0 6px;
+            background: linear-gradient(270deg, rgb(6 24 62 / 0.3), transparent 26px) var(--color-brand-700);
+        }
+        .book-picture {
+            b {
+                height: 56px;
+                font-size: 14px;
+            }
+            i {
+                width: 72%;
+            }
+            > .is-extra {
+                display: flex;
+            }
+        }
+        .is-ways {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+
+            > span:first-child {
+                grid-column: span 2;
+            }
+            i {
+                width: 210px;
+                max-width: none;
+            }
+            > span:nth-child(3) > i {
+                width: 86px;
+            }
+            .receipt {
+                width: 116px;
+                padding: 18px 16px 24px;
+                gap: 9px;
+            }
+            em {
+                font-size: 24px;
+            }
+        }
+        .is-steps {
+            i {
+                width: 316px;
+            }
+            b {
+                height: 40px;
+            }
+            ol {
+                margin-top: 40px;
+                padding: 20px 28px 22px;
+                gap: 9px;
+                font-size: 18px;
+            }
+        }
+        .is-days {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+
+            i {
+                width: 86%;
+                max-width: none;
+            }
+            .is-bag {
+                width: 66px;
+            }
+            .is-book {
+                width: 58px;
+            }
+            b {
+                height: 42px;
+                font-size: 14px;
+            }
+        }
+        /* Index tabs stick out on the right */
+        .book-tabs {
+            position: absolute;
+            top: 44px;
+            right: 6px;
+            display: grid;
+            padding: 0;
+            gap: 8px;
+            opacity: 0;
+            transform: translateX(60%);
+            transition:
+                opacity 0.3s,
+                transform 0.3s;
+
+            > button {
+                height: 48px;
+                padding: 0 16px 0 22px;
+                border: 4px solid var(--color-ink);
+                border-left: 0;
+                border-radius: 0 10px 10px 0;
+                background: var(--color-cream);
+                text-align: left;
+            }
+            > button:hover {
+                background: #ffe08a;
+            }
+        }
+        .book[data-open] .book-tabs {
+            opacity: 1;
+            transform: translateX(100%);
+            transition-delay: 0.7s;
+        }
+        .book > .window-close {
+            top: 34px;
+            right: 28px;
+            opacity: 0;
+        }
+        .book[data-open] > .window-close {
+            opacity: 1;
+            transition: opacity 0.2s 0.8s;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .window[open],
+        .setup-tool > :checked + .setup-art {
+            animation: none;
+        }
+        .book,
+        .book-leaf,
+        .book-tabs,
+        .setup-art,
+        .setup-magnet {
+            transition: none !important;
+        }
+    }
+}

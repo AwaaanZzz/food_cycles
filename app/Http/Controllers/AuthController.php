@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Recipe;
 use App\Models\User;
+use App\Support\KitchenSetup;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\RedirectResponse;
@@ -110,7 +111,7 @@ class AuthController extends Controller
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'dietary_preferences' => $validated['dietary_preferences'] ?? ['Halal'],
-            'available_tools' => $validated['available_tools'] ?? ['Kompor', 'Wajan', 'Spatula', 'Rice Cooker'],
+            'available_tools' => $validated['available_tools'] ?? KitchenSetup::BASIC_TOOLS,
         ]);
 
         // Sends the email verification link (User implements MustVerifyEmail)
@@ -209,7 +210,7 @@ class AuthController extends Controller
             'available_tools' => $validated['available_tools'] ?? [],
         ]);
 
-        return back()->with('success', 'Preferensi alat masak dan diet berhasil disimpan!');
+        return back()->with('success', 'Dapurmu sudah disesuaikan.');
     }
 
     /**

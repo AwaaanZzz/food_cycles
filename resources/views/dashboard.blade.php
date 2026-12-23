@@ -11,11 +11,12 @@
 
     // After a failed request the same form opens again with what was filled in
     $modes = ['FCAI' => 'Dari bahan', 'FCBB' => 'Dari anggaran', 'FBPB' => 'Dari foto'];
-    $mode = array_key_exists((string) old('mode'), $modes) ? old('mode') : 'FCAI';
+    $asked = ['anggaran' => 'FCBB', 'foto' => 'FBPB'][(string) request('cara')] ?? 'FCAI'; // links in the guide
+    $mode = array_key_exists((string) old('mode'), $modes) ? old('mode') : $asked;
     $old = fn (string $form, string $field, $default = null) => $mode === $form ? old($field, $default) : $default;
 
     $tools = ['Kompor Gas/Listrik' => 'Kompor', 'Wajan / Kuali' => 'Wajan', 'Teflon Anti Lengket' => 'Teflon', 'Panci Rebus' => 'Panci', 'Rice Cooker' => 'Rice cooker', 'Air Fryer' => 'Air fryer'];
-    $myTools = (array) $old('FCAI', 'tools', $user->available_tools ?? ['Kompor Gas/Listrik', 'Wajan / Kuali']);
+    $myTools = (array) $old('FCAI', 'tools', \App\Support\KitchenSetup::tools($user->available_tools));
     $levels = ['Sangat Mudah & Cepat' => 'Mudah dan cepat', 'Sedang' => 'Sedang', 'Kreatif' => 'Kreatif'];
     $meals = ['Sarapan' => 'Pagi', 'Makan Siang' => 'Siang', 'Makan Malam' => 'Malam', 'Menu Harian' => 'Seharian'];
 
