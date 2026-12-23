@@ -2,19 +2,20 @@
 
 namespace App\Services;
 
-use App\Models\PantryItem;
 use App\Models\Recipe;
 use App\Models\User;
+use App\Support\IngredientMatcher;
+use App\Support\PantryShelf;
+use App\Support\ShoppingReceipt;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 /**
  * Builds the community feed (other users' recipes; own ones live in Riwayat) for one user.
  *
- * Score = pantry match (anti-waste) + popularity + freshness + personal habits.
- * Recipes get a short "reason" label only when a signal is actually informative.
+ * Score = pantry match (anti-waste) + popularity + freshness + personal habits, in the points users see
+ * under "Kenapa resep ini?". Recipes get a short "reason" only when a signal is actually informative.
  */
 class CommunityRecommender
 {
@@ -24,19 +25,20 @@ class CommunityRecommender
     /** Max recipes from the same author in a row of results, to keep the feed varied. */
     public const PER_AUTHOR = 2;
 
-    /** Saves needed before a recipe is labelled "Populer". */
+    /** Saves needed before popularity counts as a reason. */
     public const POPULAR_SAVES = 2;
 
     /** Feed tabs, in display order. */
     public const FEEDS = [
-        'for_you' => 'Untuk Anda',
+        'for_you' => 'Untuk kamu',
         'latest' => 'Terbaru',
         'popular' => 'Populer',
     ];
 
     /**
-     * One feed for $user (default: "Untuk Anda").
-     * Each recipe gets ->rec_score, ->rec_reason, ->saved_copy_id (user's copy, if any).
+     * One feed for $user (default: "Untuk kamu"). Each recipe gets
+     * ->rec_points (what the score is made of), ->rec_score, ->rec_reason and ->rec_signal (stock, saves or cost),
+     * ->receipt (which ingredients the user already has) and ->saved_copy_id (user's copy, if any).
      */
     public function recommend(User $user, string $feed = 'for_you'): Collection
     {
@@ -44,25 +46,15 @@ class CommunityRecommender
     }
 
     /**
-     * Every feed at once, scoring the candidates only once (used by the dashboard tabs).
-     * Each feed is split into recipes with a photo (shown as cards) and without (shown as compact posts).
+     * The start of every feed, scoring the candidates only once (used by the dashboard tabs).
      *
-     * @return array<string, array{photo: Collection, text: Collection}>
+     * @return array<string, Collection<int, Recipe>>
      */
-    public function feeds(User $user, int $photoLimit, int $textLimit): array
+    public function feeds(User $user, int $limit): array
     {
         $scored = $this->scored($user);
 
-        return collect(self::FEEDS)
-            ->map(function ($label, $key) use ($scored, $photoLimit, $textLimit) {
-                [$photo, $text] = $this->feed($scored, $key)->partition(fn (Recipe $r) => filled($r->image_path));
-
-                return [
-                    'photo' => $photo->take($photoLimit)->values(),
-                    'text' => $text->take($textLimit)->values(),
-                ];
-            })
-            ->all();
+        return collect(self::FEEDS)->map(fn ($label, $key) => $this->feed($scored, $key)->take($limit))->all();
     }
 
     /** Arrange already-scored recipes into one feed. */
@@ -71,7 +63,7 @@ class CommunityRecommender
         return match ($feed) {
             'latest' => $scored->sortByDesc('created_at')->values(),
             'popular' => $scored->sortBy([['saved_copies_count', 'desc'], ['rec_score', 'desc']])->values(),
-            // "Untuk Anda": ranked, varied by author, no identical photos side by side
+            // "Untuk kamu": ranked, varied by author, no identical photos side by side
             default => $this->spreadDuplicates($this->diversify($scored->sortByDesc('rec_score')->values())),
         };
     }
@@ -94,10 +86,8 @@ class CommunityRecommender
         }
 
         // --- User profile -------------------------------------------------
-        $pantry = $user->pantryItems()->get(['name', 'expires_at']);
-        $pantryNames = $pantry->map(fn ($p) => Str::lower(trim($p->name)))->filter()->unique()->values();
-        $expiringNames = $pantry->filter(fn ($p) => $p->expires_at && $p->days_left <= PantryItem::SOON_DAYS)
-            ->map(fn ($p) => Str::lower(trim($p->name)))->unique()->values();
+        $stock = ShoppingReceipt::usableStock($user);
+        $soon = (new PantryShelf($user))->soonNames();
 
         $own = Recipe::where('user_id', $user->id)->whereNull('saved_from_id')->get(['type', 'estimated_cost']);
         $favType = $own->countBy('type')->sortDesc()->keys()->first();
@@ -108,38 +98,44 @@ class CommunityRecommender
             ->pluck('id', 'saved_from_id');
 
         // --- Scoring --------------------------------------------------------
-        return $candidates->map(function (Recipe $r) use ($pantryNames, $expiringNames, $favType, $avgCost, $savedMap) {
-            $ingredientNames = collect($r->ingredients ?? [])
-                ->map(fn ($i) => Str::lower(is_array($i) ? ($i['name'] ?? '') : (string) $i))
-                ->filter();
+        return $candidates->each(function (Recipe $r) use ($user, $stock, $soon, $favType, $avgCost, $savedMap) {
+            $r->receipt = new ShoppingReceipt($r, $user, $stock);
+            $toFinish = collect($soon)->filter(
+                fn (string $name) => collect($r->receipt->items)->contains(fn (array $item) => IngredientMatcher::has($item['name'], [$name]))
+            );
+            $usualCost = $avgCost > 0 && abs($r->estimated_cost - $avgCost) <= $avgCost * 0.3;
 
-            $matches = $pantryNames->filter(fn ($p) => $ingredientNames->contains(fn ($ing) => Str::contains($ing, $p)));
-            $expiringMatches = $matches->intersect($expiringNames);
-
-            $signals = [
-                'pantry' => 3 * min($matches->count(), 4) + 2 * min($expiringMatches->count(), 3),
-                'popular' => 2 * log(1 + $r->saved_copies_count),
-                'fresh' => 2 * exp(-$r->created_at->diffInHours(now()) / 168), // ~1 week decay
-                'habit' => ($favType && $r->type === $favType ? 1 : 0)
-                    + ($avgCost > 0 && abs($r->estimated_cost - $avgCost) <= $avgCost * 0.3 ? 1 : 0),
-            ];
-
-            $r->rec_score = round(array_sum($signals), 3);
-            $r->rec_reason = $this->reason($matches->count(), $expiringMatches->count(), $r);
+            // Rounded first, so the points on the page add up to the score that decides the order
+            $r->rec_points = array_filter(array_map(fn ($points) => round($points, 1), [
+                'Bahan yang kamu punya' => 3 * min($r->receipt->haveCount(), 4),
+                'Hampir kedaluwarsa' => 2 * min($toFinish->count(), 3),
+                'Banyak disimpan' => 2 * log(1 + $r->saved_copies_count),
+                'Masih baru' => 2 * exp(-$r->created_at->diffInHours(now()) / 168), // ~1 week decay
+                'Mirip yang biasa kamu buat' => ($favType && $r->type === $favType ? 1 : 0) + ($usualCost ? 1 : 0),
+            ]));
+            $r->rec_score = round(array_sum($r->rec_points), 1);
+            [$r->rec_reason, $r->rec_signal] = $this->reason($r, $toFinish, $usualCost);
             $r->saved_copy_id = $savedMap[$r->id] ?? null;
-
-            return $r;
         })->values();
     }
 
-    /** Label from an informative signal, or null when there is nothing worth saying. */
-    protected function reason(int $matches, int $expiring, Recipe $r): ?string
+    /**
+     * The most useful thing to say about why this recipe is here, and the signal it comes from.
+     *
+     * @return array{?string, ?string} nulls when there is nothing worth saying
+     */
+    protected function reason(Recipe $r, Collection $toFinish, bool $usualCost): array
     {
+        $have = $r->receipt->haveCount();
+        $all = count($r->receipt->items);
+
         return match (true) {
-            $expiring > 0 => 'Habiskan ' . $expiring . ' bahan hampir kedaluwarsa',
-            $matches > 0 => 'Pakai ' . $matches . ' bahan di dapurmu',
-            $r->saved_copies_count >= self::POPULAR_SAVES => 'Populer',
-            default => null,
+            $toFinish->isNotEmpty() => ['Habiskan ' . PantryShelf::phrase($toFinish) . ' sebelum kedaluwarsa', 'stock'],
+            $have > 0 && $have === $all => ['Semua bahannya sudah ada', 'stock'],
+            $have * 2 > $all => ['Sebagian besar bahannya sudah ada', 'stock'],
+            $r->saved_copies_count >= self::POPULAR_SAVES => ['Sering disimpan pengguna lain', 'saves'],
+            $usualCost => ['Biayanya mirip masakan yang biasa kamu buat', 'cost'],
+            default => [null, null],
         };
     }
 

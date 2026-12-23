@@ -79,21 +79,4 @@ class FoodArt
             ->values()
             ->all();
     }
-
-    /**
-     * Different drawings that show what a recipe is made of. Bottles, bags and unknown items say little, so they are skipped.
-     *
-     * @param  iterable<int, mixed>|null  $ingredients
-     * @return list<string>
-     */
-    public static function forRecipe(?iterable $ingredients, int $limit = 4): array
-    {
-        return collect($ingredients)
-            ->map(fn ($item) => self::for(is_array($item) ? (string) ($item['name'] ?? '') : (string) $item))
-            ->reject(fn (string $art) => in_array($art, [self::FALLBACK, 'botol', 'kantong'], true))
-            ->unique()
-            ->take($limit)
-            ->values()
-            ->all();
-    }
 }

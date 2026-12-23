@@ -48,8 +48,8 @@ class RecipeController extends Controller
             'month' => now()->translatedFormat('F Y'),
         ];
 
-        // Community feed: other users' recipes; photo cards first, recipes without a photo as compact posts
-        $communityFeeds = app(CommunityRecommender::class)->feeds($user, photoLimit: 4, textLimit: 3);
+        // Other users' recipes: one large card and four small ones per tab
+        $communityFeeds = app(CommunityRecommender::class)->feeds($user, limit: 5);
 
         return view('dashboard', compact('user', 'stats', 'shelf', 'monthStats', 'communityFeeds'));
     }

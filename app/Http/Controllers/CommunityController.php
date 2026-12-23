@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Recipe;
 use App\Services\CommunityRecommender;
+use App\Support\PantryShelf;
 use App\Support\ShoppingReceipt;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +37,7 @@ class CommunityController extends Controller
             $recommended = $recommended->where('type', $type)->values();
         }
 
-        $perPage = 12;
+        $perPage = 10; // one large card and three rows of three
         $page = LengthAwarePaginator::resolveCurrentPage();
         $recipes = new LengthAwarePaginator(
             $recommended->forPage($page, $perPage)->values(),
@@ -46,7 +47,9 @@ class CommunityController extends Controller
             ['path' => $request->url(), 'query' => $request->query()]
         );
 
-        return view('community.index', compact('recipes', 'type', 'feed'));
+        $shelf = new PantryShelf(Auth::user());
+
+        return view('community.index', compact('recipes', 'type', 'feed', 'shelf'));
     }
 
     /**

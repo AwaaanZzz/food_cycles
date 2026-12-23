@@ -373,9 +373,11 @@
         border-color: var(--text);
     }
     .home-pill {
+        display: inline-flex;
         height: 44px;
         padding: 0 13px;
         cursor: pointer;
+        align-items: center;
         border: 1.5px solid var(--rim);
         border-radius: 4px;
         font-size: 15px;
@@ -389,7 +391,8 @@
         border-color: var(--text);
         background: var(--pick);
     }
-    .home-pill[aria-selected='true'] {
+    .home-pill[aria-selected='true'],
+    .home-pill[aria-current='page'] {
         border-color: var(--text);
         background: var(--text);
         color: var(--paper);
@@ -461,71 +464,6 @@
         font-size: 16px;
         line-height: 1.4;
     }
-    .post-grid {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 28px 24px;
-    }
-    .post {
-        display: flex;
-        overflow: hidden;
-        flex-direction: column;
-        border-radius: 6px;
-        background: var(--paper);
-    }
-    .post-photo {
-        display: block;
-        width: 100%;
-        aspect-ratio: 16 / 10;
-        background: var(--pick);
-        object-fit: cover;
-    }
-    .post-title {
-        @apply font-display text-balance underline-offset-4 decoration-2;
-        font-size: 24px;
-        line-height: 1.12;
-    }
-    a:hover > .post-title,
-    a:hover .post-title {
-        text-decoration-line: underline;
-    }
-    .post-text {
-        @apply line-clamp-3;
-        margin-top: 8px;
-        color: var(--soft);
-        font-size: 16px;
-        line-height: 1.5;
-    }
-    .post-reason {
-        display: flex;
-        margin-top: 8px;
-        align-items: center;
-        gap: 7px;
-        color: var(--good);
-        font-size: 15px;
-        font-weight: 700;
-        line-height: 1.35;
-    }
-    .post-action {
-        display: inline-flex;
-        height: 44px;
-        padding: 0 10px;
-        cursor: pointer;
-        align-items: center;
-        gap: 7px;
-        border-radius: 8px;
-        font-size: 15px;
-        font-weight: 600;
-    }
-    .post-action:hover {
-        background: var(--pick);
-    }
-    .post-action[aria-pressed='true'] {
-        color: #d23c0c;
-    }
-    .dark .post-action[aria-pressed='true'] {
-        color: #ff9b7a;
-    }
 
     @media (min-width: 40rem) {
         .stock {
@@ -560,17 +498,6 @@
         }
         .cook-options.is-three {
             grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-        .post-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-        /* An odd last photo gets the whole row */
-        .post-grid > :last-child:nth-child(odd) {
-            grid-column: 1 / -1;
-
-            .post-photo {
-                aspect-ratio: 21 / 9;
-            }
         }
     }
     @media (min-width: 70rem) {

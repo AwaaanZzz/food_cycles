@@ -121,11 +121,20 @@ class PantryShelf
         return $item->days_left !== null && $item->days_left < 0;
     }
 
-    /** "sawi, tahu, dan ayam", or "sawi, tahu, dan 3 bahan lain" when there are many. */
     private function names(Collection $items): string
     {
-        $names = $items->map(fn (PantryItem $item) => Str::limit(
-            preg_match('/^\p{Lu}{2}/u', $item->name) ? $item->name : Str::lcfirst($item->name), // keep "ABC" as it is
+        return self::phrase($items->pluck('name'));
+    }
+
+    /**
+     * "sawi, tahu, dan ayam", or "sawi, tahu, dan 3 bahan lain" when there are many.
+     *
+     * @param  Collection<int, string>  $names
+     */
+    public static function phrase(Collection $names): string
+    {
+        $names = $names->map(fn (string $name) => Str::limit(
+            preg_match('/^\p{Lu}{2}/u', $name) ? $name : Str::lcfirst($name), // keep "ABC" as it is
             24
         ))->values();
 

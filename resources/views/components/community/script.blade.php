@@ -1,4 +1,4 @@
-{{-- Shared Alpine state for community posts (photo cards and text posts): save toggle + share. Rendered once per page. --}}
+{{-- Alpine state of a community post: save, share and the score. Rendered once per page. --}}
 @once
 <script>
     window.communityPost = function ({ id, saved, saves, saveUrl, shareUrl, title }) {
@@ -6,6 +6,7 @@
             id, saved, saves,
             busy: false,
             copied: false,
+            asked: false, // "Kenapa resep ini?" is open
             async toggle() {
                 if (this.busy) return;
                 this.busy = true;

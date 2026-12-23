@@ -19,7 +19,6 @@
     $levels = ['Sangat Mudah & Cepat' => 'Mudah dan cepat', 'Sedang' => 'Sedang', 'Kreatif' => 'Kreatif'];
     $meals = ['Sarapan' => 'Pagi', 'Makan Siang' => 'Siang', 'Makan Malam' => 'Malam', 'Menu Harian' => 'Seharian'];
 
-    $feedLabels = array_replace(\App\Services\CommunityRecommender::FEEDS, ['for_you' => 'Untuk kamu']);
     $note = '<span class="font-normal text-[var(--soft)]">(boleh kosong)</span>';
     $dashed = 'border-t-2 border-dashed border-[#9db1cc]';
 @endphp
@@ -274,46 +273,26 @@
                     <a href="{{ route('community.index') }}" :href="'{{ route('community.index') }}' + (feed === 'for_you' ? '' : '?feed=' + feed)" class="kitchen-link text-base/[44px]!">Lihat semua</a>
                 </div>
                 <div role="tablist" aria-label="Urutan resep" class="mt-3.5 mb-6 flex flex-wrap gap-2">
-                    @foreach($feedLabels as $key => $label)
+                    @foreach(\App\Services\CommunityRecommender::FEEDS as $key => $label)
                         <button type="button" role="tab" class="home-pill" @click="feed = '{{ $key }}'" aria-selected="{{ $key === 'for_you' ? 'true' : 'false' }}" :aria-selected="feed === '{{ $key }}' ? 'true' : 'false'">{{ $label }}</button>
                     @endforeach
                 </div>
-                @foreach($communityFeeds as $key => ['photo' => $photos, 'text' => $texts])
-                    <div x-show="feed === '{{ $key }}'" @if($key !== 'for_you') x-cloak @endif>
-                        @if($photos->isNotEmpty())
-                            <div class="post-grid">
-                                @foreach($photos as $recipe)<x-home-post :recipe="$recipe" />@endforeach
-                            </div>
-                        @elseif($texts->isEmpty())
-                            <div class="rounded-md bg-[var(--paper)] px-6 py-7">
+                @foreach($communityFeeds as $key => $recipes)
+                    <div class="post-feed" x-show="feed === '{{ $key }}'" @if($key !== 'for_you') x-cloak @endif>
+                        @forelse($recipes as $recipe)
+                            <x-community-post :recipe="$recipe" :feed="$key" :lead="$loop->first" />
+                        @empty
+                            <div class="post-empty">
                                 <h3 class="font-display text-2xl">Belum ada resep dari pengguna lain</h3>
                                 <p class="mt-1.5 text-base text-[var(--soft)]">Begitu ada yang membuat resep, resepnya muncul di sini. Resepmu sendiri ada di Riwayat.</p>
                             </div>
-                        @else
-                            <div class="space-y-6">
-                                @foreach($texts as $recipe)<x-home-post :recipe="$recipe" />@endforeach
-                            </div>
-                        @endif
+                        @endforelse
                     </div>
                 @endforeach
             </section>
         </div>
-
-        <!-- Recipes without a photo run across the page, below the photo cards -->
-        @foreach($communityFeeds as $key => ['photo' => $photos, 'text' => $texts])
-            @if($photos->isNotEmpty() && $texts->isNotEmpty())
-                <div class="mt-7 space-y-6" x-show="feed === '{{ $key }}'" @if($key !== 'for_you') x-cloak @endif>
-                    @foreach($texts as $recipe)<x-home-post :recipe="$recipe" />@endforeach
-                </div>
-            @endif
-        @endforeach
     </div>
 
-    <footer data-ground="theme" class="border-t border-[var(--dash)]">
-        <div class="guest-wrap flex flex-wrap justify-between gap-x-8 gap-y-1.5 py-[22px] text-[15px] text-[var(--soft)]">
-            <span>Masak cerdas, tanpa sisa.</span>
-            <span>&copy; {{ date('Y') }} FoodCycle. Estimasi harga dan gizi dihitung oleh AI.</span>
-        </div>
-    </footer>
+    <x-kitchen-footer data-ground="theme" />
 </div>
 @endsection

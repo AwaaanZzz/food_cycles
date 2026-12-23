@@ -46,8 +46,17 @@ class IngredientMatcher
         return $a[0] === $b[0] && (array_diff($a, $b) === [] || array_diff($b, $a) === []);
     }
 
+    /** @var array<string, list<string>> names already split; the community feed compares the same ones hundreds of times */
+    private static array $split = [];
+
     /** @return list<string> the words that say what it is, main word first */
     private static function words(string $name): array
+    {
+        return self::$split[$name] ??= self::split($name);
+    }
+
+    /** @return list<string> */
+    private static function split(string $name): array
     {
         $words = preg_split('/[^\p{L}]+/u', Str::lower($name), -1, PREG_SPLIT_NO_EMPTY);
         $words = array_map(fn (string $word) => self::SPELLING[$word] ?? $word, $words);

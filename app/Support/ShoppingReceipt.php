@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\PantryItem;
 use App\Models\Recipe;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 /**
  * The ingredients of a recipe as a shopping receipt, with what the viewer already has ticked off.
@@ -20,9 +21,10 @@ class ShoppingReceipt
     /** The part of the AI's total that is not in any ingredient price. */
     public readonly int $other;
 
-    public function __construct(Recipe $recipe, ?User $viewer)
+    /** @param  list<string>|null  $stock  the viewer's usable stock, when it is already loaded (see usableStock) */
+    public function __construct(Recipe $recipe, ?User $viewer, ?array $stock = null)
     {
-        $available = $viewer ? $this->availableTo($viewer, $recipe) : [];
+        $available = $viewer ? [...$stock ?? self::usableStock($viewer), ...$this->typedBy($viewer, $recipe)] : [];
 
         $this->items = collect($recipe->ingredients)->map(function ($item) use ($available) {
             $name = trim(is_array($item) ? (string) ($item['name'] ?? 'Bahan') : (string) $item);
@@ -46,6 +48,11 @@ class ShoppingReceipt
         return array_sum(array_column($this->items, 'price')) > 0;
     }
 
+    public function haveCount(): int
+    {
+        return count($this->items) - $this->toBuyCount();
+    }
+
     /** How many ingredients still have to be bought. */
     public function toBuyCount(): int
     {
@@ -61,21 +68,32 @@ class ShoppingReceipt
     }
 
     /**
-     * What the viewer has at home: stock that is not past its date, plus what they typed to make this recipe.
-     * What somebody else typed never counts.
+     * What the viewer has at home that is not past its date.
      *
      * @return list<string>
      */
-    private function availableTo(User $viewer, Recipe $recipe): array
+    public static function usableStock(User $viewer): array
     {
-        $stock = $viewer->pantryItems()->get()
+        return self::filled($viewer->pantryItems()->get()
             ->reject(fn (PantryItem $item) => $item->days_left !== null && $item->days_left < 0)
-            ->pluck('name');
+            ->pluck('name'));
+    }
 
-        $typed = $recipe->user_id === $viewer->id && ! $recipe->saved_from_id
-            ? explode(',', (string) ($recipe->source_input['ingredients'] ?? ''))
+    /**
+     * What the viewer typed to make this recipe. What somebody else typed never counts.
+     *
+     * @return list<string>
+     */
+    private function typedBy(User $viewer, Recipe $recipe): array
+    {
+        return $recipe->user_id === $viewer->id && ! $recipe->saved_from_id
+            ? self::filled(collect(explode(',', (string) ($recipe->source_input['ingredients'] ?? ''))))
             : [];
+    }
 
-        return $stock->concat($typed)->filter(fn (string $name) => trim($name) !== '')->values()->all();
+    /** @return list<string> */
+    private static function filled(Collection $names): array
+    {
+        return $names->filter(fn (string $name) => trim($name) !== '')->values()->all();
     }
 }

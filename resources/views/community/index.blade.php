@@ -1,65 +1,74 @@
 @extends('layouts.app')
 
-@php
-    $filters = [null => 'Semua', 'fcai' => 'Bahan & Peralatan', 'fcbb' => 'Sesuai Anggaran', 'fbpb' => 'Dari Foto'];
-@endphp
-
 @section('title', 'Resep Komunitas - FoodCycle')
+@section('shell', 'bleed')
 
 @section('content')
-<div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+@php
+    $types = [null => 'Semua', 'fcai' => 'Dari bahan', 'fcbb' => 'Dari anggaran', 'fbpb' => 'Dari foto'];
+    $url = fn (string $feed, ?string $type) => route('community.index', array_filter(['feed' => $feed === 'for_you' ? null : $feed, 'type' => $type]));
+    $hasStock = $shelf->stock->isNotEmpty();
+    $order = match (true) {
+        $feed === 'latest' => 'Yang paling baru dibuat ada di atas.',
+        $feed === 'popular' => 'Yang paling sering disimpan ada di atas.',
+        $hasStock => 'Yang paling cocok dengan isi dapurmu ada di atas.',
+        default => 'Catat stok dapurmu, supaya resep yang bahannya sudah kamu punya naik ke atas.',
+    };
+@endphp
+<div class="kitchen text-[17px]/[1.6]">
+    <section data-ground="dark" class="bg-brand-700 pt-[84px] text-white">
+        <div class="guest-wrap empty:hidden"><x-flash /></div>
+        <div class="guest-wrap feed-hero">
+            <div class="feed-intro">
+                <h1 class="home-title">Resep dari komunitas</h1>
+                <p class="mt-4 max-w-[30em] text-[18px]/[1.55] text-[#e4eefc]">{{ $order }}</p>
+                @if(!$hasStock)
+                    <a href="{{ route('pantry.index') }}" class="mt-1 inline-flex min-h-11 items-center font-bold underline underline-offset-5">Catat stok dapur</a>
+                @endif
+            </div>
+            @if($hasStock)
+                <!-- The stock that decides the order -->
+                <div class="feed-stock" aria-hidden="true">
+                    @foreach($shelf->stock->map(fn ($item) => \App\Support\FoodArt::for($item->name))->unique()->take(4) as $art)<span><x-dynamic-component :component="'food.' . $art" /></span>@endforeach
+                </div>
+            @endif
+        </div>
+    </section>
+    <div data-ground="theme" class="feed-board"></div>
 
-    <x-page-header
-        eyebrow="Rekomendasi untuk Anda"
-        title="Resep Komunitas"
-        subtitle="Resep yang dibuat pengguna lain, diurutkan dari yang paling cocok dengan stok dapur, kebiasaan, dan yang paling sering disimpan."
-        icon="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
-        <x-slot:actions>
-            <a href="{{ route('recipes.saved') }}" class="btn btn-secondary">Koleksi tersimpan</a>
-        </x-slot:actions>
-    </x-page-header>
+    <div data-ground="theme" class="guest-wrap pt-9 pb-[88px]">
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+            <nav class="flex flex-wrap gap-2" aria-label="Urutan resep">
+                @foreach(\App\Services\CommunityRecommender::FEEDS as $key => $label)
+                    <a href="{{ $url($key, $type) }}" class="home-pill" @if($feed === $key) aria-current="page" @endif>{{ $label }}</a>
+                @endforeach
+            </nav>
+            <nav class="feed-types" aria-label="Cara resep dibuat">
+                @foreach($types as $key => $label)
+                    <a href="{{ $url($feed, $key ?: null) }}" @if((string) $type === (string) $key) aria-current="page" @endif>{{ $label }}</a>
+                @endforeach
+            </nav>
+        </div>
 
-    <div class="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <nav class="flex gap-2 overflow-x-auto pb-1" aria-label="Pilih feed resep">
-            @foreach(\App\Services\CommunityRecommender::FEEDS as $key => $label)
-                @php $active = $feed === $key; @endphp
-                <a href="{{ route('community.index', array_filter(['feed' => $key === 'for_you' ? null : $key, 'type' => $type])) }}" @if($active) aria-current="page" @endif
-                   class="whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition {{ $active ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:text-white' }}">
-                    {{ $label }}
-                </a>
-            @endforeach
-        </nav>
-        <nav class="inline-flex w-full overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-800/70 md:w-auto" aria-label="Filter jenis resep">
-            @foreach($filters as $key => $label)
-                @php $active = ($type ?? '') === (string) $key; @endphp
-                <a href="{{ route('community.index', array_filter(['feed' => $feed === 'for_you' ? null : $feed, 'type' => $key])) }}" @if($active) aria-current="page" @endif
-                   class="whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition {{ $active ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white' : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white' }}">
-                    {{ $label }}
-                </a>
-            @endforeach
-        </nav>
+        <h2 class="sr-only">{{ \App\Services\CommunityRecommender::FEEDS[$feed] }}</h2>
+        <div class="post-feed is-wide">
+            @forelse($recipes as $recipe)
+                <x-community-post :recipe="$recipe" :feed="$feed" :lead="$loop->first" />
+            @empty
+                <div class="post-empty">
+                    @if($type)
+                        <h3 class="font-display text-2xl">Belum ada resep {{ \Illuminate\Support\Str::lower($types[$type]) }}</h3>
+                        <a href="{{ $url($feed, null) }}" class="kitchen-link mt-1.5 inline-block text-base!">Lihat semua resep</a>
+                    @else
+                        <h3 class="font-display text-2xl">Belum ada resep dari pengguna lain</h3>
+                        <p class="mt-1.5 text-base text-[var(--soft)]">Begitu ada yang membuat resep, resepnya muncul di sini. Resepmu sendiri ada di Riwayat.</p>
+                    @endif
+                </div>
+            @endforelse
+        </div>
+        <div class="mt-9 empty:hidden">{{ $recipes->links('pagination.kitchen') }}</div>
     </div>
 
-    @if($recipes->count() > 0)
-        {{-- Photo recipes as cards, the rest of this page as compact posts --}}
-        @php [$photoRecipes, $textRecipes] = collect($recipes->items())->partition(fn ($r) => filled($r->image_path)); @endphp
-        @if($photoRecipes->isNotEmpty())
-            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                @foreach($photoRecipes as $recipe)
-                    <x-community-card :recipe="$recipe" />
-                @endforeach
-            </div>
-        @endif
-        @if($textRecipes->isNotEmpty())
-            <div class="grid grid-cols-1 gap-3 md:grid-cols-2 {{ $photoRecipes->isNotEmpty() ? 'mt-5' : '' }}">
-                @foreach($textRecipes as $recipe)
-                    <x-community-tweet :recipe="$recipe" />
-                @endforeach
-            </div>
-        @endif
-        <div class="mt-8">{{ $recipes->links() }}</div>
-    @else
-        <x-empty-state title="Belum ada resep dari komunitas" text="Saat pengguna lain membuat resep, rekomendasinya akan muncul di sini." />
-    @endif
+    <x-kitchen-footer data-ground="theme" />
 </div>
 @endsection
