@@ -105,8 +105,9 @@ Route::middleware('auth')->group(function () {
     // Pantry / fridge stock with expiry dates
     Route::get('/pantry', [PantryController::class, 'index'])->name('pantry.index');
     Route::post('/pantry', [PantryController::class, 'store'])->name('pantry.store');
+    Route::patch('/pantry/merge', [PantryController::class, 'merge'])->name('pantry.merge');
+    Route::patch('/pantry/{id}', [PantryController::class, 'update'])->whereNumber('id')->name('pantry.update');
     Route::delete('/pantry/bulk', [PantryController::class, 'destroyMany'])->name('pantry.destroy-many');
-    Route::delete('/pantry/{id}', [PantryController::class, 'destroy'])->whereNumber('id')->name('pantry.destroy');
 
     // Weekly meal plans (AI menu for 7 days within one budget)
     Route::get('/meal-plans', [MealPlanController::class, 'index'])->name('meal-plans.index');

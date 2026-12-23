@@ -191,10 +191,13 @@ class RecipeController extends Controller
             $recipes->getCollection()->each($withReceipt);
         }
 
+        $history = $saved ? null : new CookingHistory($user);
+
         return view('recipes.index', [
             'recipes' => $recipes->withQueryString(),
             'saved' => $saved,
-            'summary' => $saved ? $this->savedSummary($user, $stock) : CookingHistory::summary($user),
+            'summary' => $history?->summary() ?? $this->savedSummary($user, $stock),
+            'favourites' => $history?->favourites ?? collect(),
             'type' => $type,
             'ready' => $ready,
             'search' => $search,

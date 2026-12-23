@@ -1,6 +1,6 @@
 @props(['recipe'])
 
-{{-- A recipe standing on the glass shelf of Riwayat or Tersimpan. $recipe->receipt says what is at home. --}}
+{{-- A recipe standing on the shelf of Riwayat or Tersimpan. $recipe->receipt says what is at home. --}}
 @php
     $link = route('recipes.show', $recipe->id);
     $receipt = $recipe->receipt;
@@ -16,12 +16,7 @@
             @elseif(!$dish['foods'])
                 <span class="dish-box"><x-food.wadah /></span>
             @else
-                <span class="dish">
-                    <span class="dish-foods">
-                        @foreach($dish['foods'] as $food)<span><x-dynamic-component :component="$food === 'nasi' ? 'dish.nasi' : 'food.' . $food" /></span>@endforeach
-                    </span>
-                    <span class="dish-vessel"><x-dynamic-component :component="'dish.' . $dish['vessel']" /></span>
-                </span>
+                <x-dish-art :dish="$dish" />
             @endif
         </a>
 

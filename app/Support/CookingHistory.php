@@ -9,12 +9,24 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Words for the Riwayat page: when a recipe was made, and what the user cooks with most.
+ * The top of the Riwayat page: how much the user has cooked, and what with.
  */
 class CookingHistory
 {
     /** In nearly every recipe, so they say nothing about what somebody likes to cook. */
     private const SEASONING = ['bawang', 'cabai', 'botol', 'kantong'];
+
+    /** @var Collection<int, Recipe> oldest first */
+    private readonly Collection $recipes;
+
+    /** @var Collection<int, string> the ingredients that are in most recipes, at most three */
+    public readonly Collection $favourites;
+
+    public function __construct(User $user)
+    {
+        $this->recipes = Recipe::where('user_id', $user->id)->oldest()->get(['id', 'ingredients', 'created_at']);
+        $this->favourites = $this->favourites();
+    }
 
     /** Heading above the recipes of one period: "Hari ini", "7 hari terakhir", "November", "November 2025". */
     public static function period(CarbonInterface $madeAt): string
@@ -27,30 +39,22 @@ class CookingHistory
     }
 
     /** "26 resep sejak 8 November. Telur, ayam, dan tahu paling sering kamu pakai." */
-    public static function summary(User $user): string
+    public function summary(): string
     {
-        $recipes = Recipe::where('user_id', $user->id)->oldest()->get(['id', 'ingredients', 'created_at']);
-
-        if ($recipes->isEmpty()) {
+        if ($this->recipes->isEmpty()) {
             return 'Resep yang kamu buat akan berdiri di rak ini.';
         }
 
-        $since = $recipes->first()->created_at;
-        $favourites = self::favourites($recipes);
+        $since = $this->recipes->first()->created_at;
 
-        return $recipes->count() . ' resep sejak ' . $since->translatedFormat($since->isCurrentYear() ? 'j F' : 'j F Y') . '.'
-            . ($favourites->count() > 1 ? ' ' . Str::ucfirst(PantryShelf::phrase($favourites)) . ' paling sering kamu pakai.' : '');
+        return $this->recipes->count() . ' resep sejak ' . $since->translatedFormat($since->isCurrentYear() ? 'j F' : 'j F Y') . '.'
+            . ($this->favourites->isNotEmpty() ? ' ' . Str::ucfirst(PantryShelf::phrase($this->favourites)) . ' paling sering kamu pakai.' : '');
     }
 
-    /**
-     * The three ingredients that are in most recipes, if they are in more than one.
-     *
-     * @param  Collection<int, Recipe>  $recipes
-     * @return Collection<int, string>
-     */
-    private static function favourites(Collection $recipes): Collection
+    /** Only what is in more than one recipe counts, and a single favourite says too little to mention. */
+    private function favourites(): Collection
     {
-        return $recipes
+        $favourites = $this->recipes
             ->flatMap(fn (Recipe $recipe) => collect(FoodArt::shelf(FoodArt::items($recipe->ingredients), 20))
                 ->reject(fn (array $food) => in_array($food['art'], self::SEASONING, true))
                 ->pluck('name'))
@@ -59,5 +63,7 @@ class CookingHistory
             ->sortDesc()
             ->keys()
             ->take(3);
+
+        return $favourites->count() > 1 ? $favourites : collect();
     }
 }

@@ -1,26 +1,44 @@
 /* ------------------------------------------------------------------
- | Riwayat and Tersimpan (inside .kitchen): recipe cards on glass shelves in the blue fridge,
- | under a glass bar with the search field and the filters.
+ | Riwayat and Tersimpan (inside .kitchen): a blue top with a glass bar for the search field and the filters,
+ | then recipe cards on shelves (the board under the blue part is .feed-board of community.css).
  | Two cards per shelf on phones, three from 48rem, four from 70rem.
  ------------------------------------------------------------------ */
 @layer components {
-    .history {
-        min-height: 760px;
-        padding: 104px 0 48px;
-        background: var(--color-brand-700);
-        color: #fff;
-    }
-    .history-top {
+    .history-hero {
         display: flex;
-        flex-wrap: wrap;
+        padding-top: 20px;
         align-items: flex-end;
-        justify-content: space-between;
-        gap: 22px 40px;
+        gap: 32px;
+    }
+    .history-lead {
+        min-width: 0;
+        padding-bottom: 26px;
+        flex: 1;
+    }
+    /* Drawings on the shelf under the blue part, when there is room next to the search bar */
+    .history-stand {
+        display: none;
+        margin-bottom: -3px;
+        flex: none;
+        align-items: flex-end;
+        gap: 16px;
 
-        > .btn-sun {
-            width: 100%;
-            height: 52px;
+        > span {
+            width: 104px;
         }
+        > .dish {
+            width: 216px;
+            margin: 0;
+        }
+    }
+    .history-list {
+        position: relative;
+        min-height: 420px;
+        padding-bottom: 48px;
+    }
+    /* Next to the first heading; phones have the + in the bottom bar */
+    .history-new {
+        display: none;
     }
 
     /* ---------- Search and filters ---------- */
@@ -84,7 +102,7 @@
         position: relative;
         display: flex;
     }
-    /* The glass board under a row, drawn by the first card on it */
+    /* The board under a row, drawn by the first card on it */
     .dish-slot::before,
     .history-empty::before {
         content: '';
@@ -95,15 +113,8 @@
         display: none;
         width: 300vw;
         height: 34px;
-        border-top: 3px solid rgb(255 255 255 / 0.92);
-        border-bottom: 1.5px solid rgb(255 255 255 / 0.5);
-        background: linear-gradient(rgb(214 230 248 / 0.6), rgb(198 220 244 / 0.24) 55%, rgb(198 220 244 / 0.42));
-    }
-    .dark .dish-slot::before,
-    .dark .history-empty::before {
-        border-top-color: rgb(160 194 240 / 0.8);
-        border-bottom-color: rgb(160 194 240 / 0.35);
-        background: linear-gradient(rgb(120 160 220 / 0.34), rgb(120 160 220 / 0.1) 55%, rgb(120 160 220 / 0.2));
+        border-top: 5px solid var(--lip-edge);
+        background: var(--lip);
     }
     .dish-card {
         position: relative;
@@ -115,7 +126,7 @@
         background: var(--paper);
         color: var(--text);
         transition: transform 0.16s ease-out;
-        -webkit-box-reflect: below 3px linear-gradient(transparent calc(100% - 15px), rgb(0 0 0 / 0.34)); /* mirrored in the glass; not in Firefox */
+        -webkit-box-reflect: below 3px linear-gradient(transparent calc(100% - 15px), rgb(0 0 0 / 0.34)); /* mirrored in the board; not in Firefox */
     }
     .dish-card:hover {
         transform: translateY(-5px);
@@ -318,11 +329,24 @@
         }
     }
     @media (min-width: 48rem) {
-        .history {
-            padding: 132px 0 64px;
+        .history-hero {
+            padding-top: 48px;
         }
-        .history-top > .btn-sun {
-            width: auto;
+        .history-lead {
+            padding-bottom: 36px;
+        }
+        .history-list {
+            padding-bottom: 72px;
+        }
+        .history-new {
+            position: absolute;
+            z-index: 1;
+            top: 24px;
+            right: clamp(1rem, 4vw, 3rem);
+            display: inline-flex;
+            min-height: 48px;
+            padding: 0 20px;
+            font-size: 17px;
         }
         .history-tools {
             display: flex;
@@ -330,7 +354,8 @@
         }
         .history-search {
             min-width: 180px;
-            flex: 0 1 400px;
+            max-width: 400px;
+            flex: 1;
         }
         .dish-shelf {
             --pic: 142px;
@@ -385,6 +410,12 @@
         }
     }
     @media (min-width: 70rem) {
+        .history-stand {
+            display: flex;
+        }
+        .history-search {
+            flex: 0 1 300px;
+        }
         .dish-shelf {
             --per-shelf: 4;
         }

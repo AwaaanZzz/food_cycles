@@ -29,7 +29,7 @@ class PantryShelf
                 $item->days_left < 0 => [2, -$item->days_left],
                 default => [0, $item->days_left],
             })
-            ->unique(fn (PantryItem $item) => Str::lower(trim($item->name)))
+            ->unique('name_key')
             ->values();
     }
 
@@ -44,7 +44,7 @@ class PantryShelf
             'name' => $item->name,
             'art' => FoodArt::for($item->name),
             'note' => $item->expiry_short,
-            'soon' => self::isSoon($item) || self::isExpired($item),
+            'soon' => $item->isSoon() || $item->isExpired(),
         ]);
 
         $common = collect(self::COMMON)
@@ -72,7 +72,7 @@ class PantryShelf
      */
     public function soonNames(): array
     {
-        return $this->stock->filter(self::isSoon(...))->pluck('name')->values()->all();
+        return $this->stock->filter->isSoon()->pluck('name')->values()->all();
     }
 
     /**
@@ -85,7 +85,7 @@ class PantryShelf
         return $this->stock->map(fn (PantryItem $item) => [
             'name' => $item->name,
             'note' => $item->expiry_short,
-            'soon' => self::isSoon($item) || self::isExpired($item),
+            'soon' => $item->isSoon() || $item->isExpired(),
         ])->all();
     }
 
@@ -96,8 +96,8 @@ class PantryShelf
             return 'Rakmu masih kosong, jadi ketuk saja bahan yang ada di dapur.';
         }
 
-        [$today, $later] = $this->stock->filter(self::isSoon(...))->partition(fn (PantryItem $item) => $item->days_left <= 1);
-        $expired = $this->stock->filter(self::isExpired(...));
+        [$today, $later] = $this->stock->filter->isSoon()->partition(fn (PantryItem $item) => $item->days_left <= 1);
+        $expired = $this->stock->filter->isExpired();
 
         $summary = match (true) {
             $today->isNotEmpty() && $later->isNotEmpty() => Str::ucfirst($this->names($today)) . ' harus dimasak hari ini, ' . $this->names($later) . ' menyusul.',
@@ -111,35 +111,25 @@ class PantryShelf
             : $summary . ' ' . Str::ucfirst($this->names($expired)) . ' sudah lewat tanggal, cek dulu sebelum dipakai.';
     }
 
-    private static function isSoon(PantryItem $item): bool
-    {
-        return $item->days_left !== null && $item->days_left >= 0 && $item->days_left <= PantryItem::SOON_DAYS;
-    }
-
-    private static function isExpired(PantryItem $item): bool
-    {
-        return $item->days_left !== null && $item->days_left < 0;
-    }
-
     private function names(Collection $items): string
     {
         return self::phrase($items->pluck('name'));
     }
 
     /**
-     * "sawi, tahu, dan ayam", or "sawi, tahu, dan 3 bahan lain" when there are many.
+     * "sawi, tahu, dan ayam", or "sawi, tahu, dan 3 bahan lain" when there are more than $most.
      *
      * @param  Collection<int, string>  $names
      */
-    public static function phrase(Collection $names): string
+    public static function phrase(Collection $names, int $most = 3): string
     {
         $names = $names->map(fn (string $name) => Str::limit(
             preg_match('/^\p{Lu}{2}/u', $name) ? $name : Str::lcfirst($name), // keep "ABC" as it is
             24
         ))->values();
 
-        if ($names->count() > 3) {
-            $names = $names->take(2)->push(($names->count() - 2) . ' bahan lain');
+        if ($names->count() > $most) {
+            $names = $names->take($most - 1)->push(($names->count() - $most + 1) . ' bahan lain');
         }
 
         return $names->count() === 2 ? $names->join(' dan ') : $names->join(', ', ', dan ');

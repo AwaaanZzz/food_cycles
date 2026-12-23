@@ -729,9 +729,93 @@ class FoodCycleTest extends TestCase
             ->assertSessionHas('success');
         $this->actingAs($user)->post(route('pantry.store'), ['name' => 'Beras', 'expires_at' => now()->addMonth()->toDateString()]);
 
-        $this->actingAs($user)->get(route('pantry.index'))->assertOk()->assertSee('Bayam')->assertSee('Besok kedaluwarsa');
+        $this->actingAs($user)->get(route('pantry.index'))->assertOk()->assertSeeInOrder(['Masak dulu', 'Bayam', '1 ikat', 'besok', 'Masih aman', 'Beras']);
         $this->actingAs($user)->get(route('dashboard'))->assertOk()
             ->assertSee('Bayam harus dimasak hari ini.')->assertSee('Pakai yang hampir kedaluwarsa');
+    }
+
+    public function test_pantry_racks_keep_expired_items_out_of_the_pot(): void
+    {
+        $user = User::factory()->create();
+        $soon = $user->pantryItems()->create(['name' => 'Ayam', 'expires_at' => today()->addDays(3)]);
+        $user->pantryItems()->create(['name' => 'Susu', 'expires_at' => today()->subDay()]);
+        $user->pantryItems()->create(['name' => 'Garam']);
+        $user->pantryItems()->create(['name' => 'Kecap', 'expires_at' => today()->addMonth()]);
+
+        $pantry = new \App\Support\PantryRacks($user);
+        $this->assertSame(['soon', 'safe', 'undated', 'expired'], $pantry->racks()->keys()->all());
+        $this->assertSame([$soon->id], $pantry->pickedIds());
+
+        $this->actingAs($user)->get(route('pantry.index'))->assertOk()
+            ->assertSee('Ayam sebaiknya dimasak dalam 3 hari ini. Susu sudah lewat tanggal, cek dulu sebelum dipakai. 1 bahan belum punya tanggal.')
+            ->assertSeeInOrder(['Masak dulu', 'Masih aman', 'Belum ada tanggal', 'Lewat tanggal', 'Masak 1 bahan']);
+
+        $this->actingAs(User::factory()->create())->get(route('pantry.index'))->assertOk()->assertSee('Kulkasmu masih kosong')->assertDontSee('Pancinya kosong');
+    }
+
+    public function test_a_pantry_item_can_get_a_date_later(): void
+    {
+        $user = User::factory()->create();
+        $item = $user->pantryItems()->create(['name' => 'Telur', 'quantity' => '4']);
+
+        $this->actingAs($user)->patch(route('pantry.update', $item->id), ['expires_at' => today()->addWeek()->toDateString()])->assertSessionHas('success');
+        $this->assertSame(7, $item->fresh()->days_left);
+        $this->assertSame('4', $item->fresh()->quantity);
+
+        $this->actingAs($user)->patch(route('pantry.update', $item->id), ['expires_at' => 'kapan-kapan'])->assertSessionHasErrors('expires_at');
+        $this->actingAs($user)->patch(route('pantry.update', $item->id), [])->assertSessionHasErrors('expires_at');
+        $this->actingAs($user)->patch(route('pantry.update', $item->id), ['expires_at' => ''])->assertSessionHas('success');
+        $this->assertNull($item->fresh()->expires_at);
+    }
+
+    public function test_adding_an_ingredient_twice_offers_to_merge(): void
+    {
+        $user = User::factory()->create();
+        $user->pantryItems()->create(['name' => 'Telur', 'quantity' => '2 butir', 'expires_at' => today()->addDays(9)]);
+        $user->pantryItems()->create(['name' => 'Telur', 'quantity' => '1 butir', 'expires_at' => today()->subDay()]); // past its date: left alone
+        $new = ['name' => ' telur', 'quantity' => '3 Butir', 'expires_at' => today()->addDays(20)->toDateString()];
+
+        $this->actingAs($user)->from(route('pantry.index'))->followingRedirects()->post(route('pantry.store'), $new)
+            ->assertSee('Telur sudah ada di rak')->assertSee('jumlahnya 2 butir, 9 hari lagi')->assertSee('jumlahnya 5 butir, 9 hari lagi');
+        $this->assertSame(2, $user->pantryItems()->count());
+
+        $this->actingAs($user)->post(route('pantry.store'), $new + ['merge' => '1'])->assertSessionHas('success', '"Telur" digabung, sekarang jumlahnya 5 butir, 9 hari lagi.');
+        $this->assertSame(['1 butir', '5 butir'], $user->pantryItems()->pluck('quantity')->all());
+
+        $this->actingAs($user)->post(route('pantry.store'), $new + ['merge' => '0'])->assertSessionHas('success');
+        $this->assertSame(3, $user->pantryItems()->count());
+
+        // Two that are already on the racks
+        $this->actingAs($user)->get(route('pantry.index'))->assertSee('Telur tercatat 2 kali.');
+        $this->actingAs($user)->patch(route('pantry.merge'), ['name' => 'Telur'])->assertSessionHas('success');
+        $this->assertSame(['1 butir', '8 butir'], $user->pantryItems()->pluck('quantity')->all());
+        $this->actingAs($user)->get(route('pantry.index'))->assertDontSee('tercatat');
+    }
+
+    public function test_merged_quantities_are_only_added_up_in_the_same_unit(): void
+    {
+        $add = \App\Support\PantryMerge::add(...);
+
+        $this->assertNull($add(null, ''));
+        $this->assertSame('2', $add(null, '2'));
+        $this->assertSame('5', $add('2', '3'));
+        $this->assertSame('2 kg', $add('0,5 kg', '1.5 kg'));
+        $this->assertSame('2000 gram', $add('1.500 gram', '500 gram'));
+        $this->assertSame('1 kg + 2 potong', $add('1 kg', '2 potong'));
+        $this->assertSame('2 + 3 butir', $add('2', '3 butir'));
+        $this->assertSame('1/2 kg + 1/2 kg', $add('1/2 kg', '1/2 kg'));
+        $this->assertLessThanOrEqual(50, mb_strlen($add(str_repeat('a', 40), str_repeat('b', 40))));
+    }
+
+    public function test_pantry_of_someone_else_is_out_of_reach(): void
+    {
+        $owner = User::factory()->create();
+        $item = $owner->pantryItems()->create(['name' => 'Telur']);
+        $owner->pantryItems()->create(['name' => 'Telur']);
+
+        $this->actingAs(User::factory()->create())->delete(route('pantry.destroy-many'), ['ids' => [$item->id]]);
+        $this->patch(route('pantry.merge'), ['name' => 'Telur']);
+        $this->assertSame(2, $owner->pantryItems()->count());
     }
 
     public function test_dashboard_shelf_stays_small_with_a_lot_of_stock(): void
@@ -857,8 +941,8 @@ class FoodCycleTest extends TestCase
         $owner = User::factory()->create();
         $item = $owner->pantryItems()->create(['name' => 'Tahu']);
 
-        $this->actingAs(User::factory()->create())->delete(route('pantry.destroy', $item->id))->assertNotFound();
-        $this->actingAs($owner)->delete(route('pantry.destroy', $item->id))->assertSessionHas('success');
+        $this->actingAs(User::factory()->create())->patch(route('pantry.update', $item->id), ['expires_at' => null])->assertNotFound();
+        $this->actingAs($owner)->delete(route('pantry.destroy-many'), ['ids' => [$item->id]])->assertSessionHas('success');
         $this->assertSame(0, \App\Models\PantryItem::count());
     }
 

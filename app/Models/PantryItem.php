@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 class PantryItem extends Model
 {
@@ -25,21 +26,7 @@ class PantryItem extends Model
         return $this->expires_at ? (int) now()->startOfDay()->diffInDays($this->expires_at->startOfDay(), false) : null;
     }
 
-    /** Short Indonesian status label. */
-    public function getExpiryLabelAttribute(): string
-    {
-        $d = $this->days_left;
-
-        return match (true) {
-            $d === null => 'Tanpa tanggal',
-            $d < 0 => 'Kedaluwarsa ' . abs($d) . ' hari lalu',
-            $d === 0 => 'Kedaluwarsa hari ini',
-            $d === 1 => 'Besok kedaluwarsa',
-            default => $d . ' hari lagi',
-        };
-    }
-
-    /** Shorter status for the tags on the dashboard shelf. */
+    /** Status on the tag of an item on a shelf. */
     public function getExpiryShortAttribute(): string
     {
         $d = $this->days_left;
@@ -53,17 +40,25 @@ class PantryItem extends Model
         };
     }
 
-    /** Tailwind classes for the status badge. */
-    public function getExpiryBadgeClassesAttribute(): string
+    /** Close to its date, but not past it. */
+    public function isSoon(): bool
     {
-        $d = $this->days_left;
+        return $this->days_left !== null && $this->days_left >= 0 && $this->days_left <= self::SOON_DAYS;
+    }
 
-        return match (true) {
-            $d === null => 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
-            $d < 0 => 'bg-rose-600 text-white',
-            $d <= 1 => 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300',
-            $d <= self::SOON_DAYS => 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
-            default => 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
-        };
+    public function isExpired(): bool
+    {
+        return $this->days_left !== null && $this->days_left < 0;
+    }
+
+    /** The same for "Telur", " telur " and "TELUR". */
+    public function getNameKeyAttribute(): string
+    {
+        return self::nameKey($this->name);
+    }
+
+    public static function nameKey(string $name): string
+    {
+        return Str::lower(Str::squish($name));
     }
 }
