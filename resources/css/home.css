@@ -110,7 +110,7 @@
     /* Not in the pantry: only its shape, until it is picked to be bought */
     .stock-item.is-missing:not([aria-pressed='true']) {
         .stock-art {
-            opacity: 0.22;
+            opacity: 0.32;
             filter: brightness(0) invert(1);
         }
         .stock-tag {

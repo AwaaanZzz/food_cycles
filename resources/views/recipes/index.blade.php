@@ -22,7 +22,7 @@
     <x-glass-map id="glass-lens-filters" :src="asset('images/glass-pill.png')" width="432" height="52" data-fits="recipe-filters" />
     <x-glass-map id="glass-lens-round" :src="asset('images/glass-round.png')" width="44" height="44" />
 
-    <section data-ground="dark" class="bg-brand-700 pt-[84px] text-white">
+    <section data-ground="dark" class="wall pt-[84px] text-white">
         <div class="guest-wrap empty:hidden"><x-flash /></div>
         <div class="guest-wrap history-hero">
             <div class="history-lead">

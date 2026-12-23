@@ -9,7 +9,6 @@
         --top: 96px;
         position: relative;
         isolation: isolate;
-        background: var(--color-brand-700);
     }
     /* Until the fridge passes under the header, the header stands on blue */
     .scene-sky {
@@ -846,7 +845,6 @@
             content: '';
             position: absolute;
             inset: 0 -100vw;
-            background: var(--color-brand-700);
         }
         .scene-wall::after {
             content: '';

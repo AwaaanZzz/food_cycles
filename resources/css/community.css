@@ -139,7 +139,7 @@
         display: grid;
         overflow: hidden;
         aspect-ratio: 16 / 10;
-        background: var(--color-brand-700);
+        background-size: 176px 88px;
     }
     .post-cover {
         position: absolute;

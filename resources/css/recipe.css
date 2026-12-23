@@ -31,7 +31,6 @@
     }
     .recipe-blue {
         top: 0;
-        background: var(--color-brand-700);
     }
     .recipe-shelf {
         height: 70px;

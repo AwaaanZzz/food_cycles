@@ -36,7 +36,7 @@
      ]))">
 
     <!-- The open fridge: what to cook first, the stock, and the recipe forms -->
-    <section data-ground="dark" class="bg-brand-700 pt-[84px] text-white">
+    <section data-ground="dark" class="wall pt-[84px] text-white">
         <div class="guest-wrap empty:hidden"><x-flash /></div>
 
         <div class="guest-wrap home-hero">
