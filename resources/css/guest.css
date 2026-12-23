@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
  | Guest pages (landing, login, register, password, verification).
  | Idea: the page is the inside of a fridge. Ingredients and forms
- | stand on shelves; the header is a sheet of glass above them.
+ | stand on shelves; the header is a sheet of glass above them (glass.css).
  | Colours live in @theme (app.css): ink, cream, sun, ice, shelf, night.
  ------------------------------------------------------------------ */
 @layer components {
@@ -134,116 +134,9 @@
             dark:border-[#6b84ab] dark:has-checked:border-sun dark:has-focus-visible:outline-white;
     }
 
-    /* ---------- Glass header ----------
-     | .glass-lens  bends what is behind the rim (Chromium only, via the SVG filter #glass-lens)
-     | .glass-frost blurs the middle so the text stays readable
-     | .glass-shine draws the lit edges
-     | data-tone    "dark" = light text on a dark backdrop, "light" = the opposite */
-    .glass-float {
-        position: relative;
-        z-index: 40;
-        height: 0;
-    }
-    .glass-float.is-sticky {
-        position: sticky;
-        top: 0;
-    }
-    .glass-bar {
-        position: absolute;
-        top: 14px;
-        left: 50%;
-        display: flex;
-        width: calc(100% - 24px);
-        max-width: 74.25rem;
-        height: 60px;
-        padding: 0 6px 0 16px;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        border-radius: 32px;
-        color: #fff;
-        box-shadow: 0 12px 32px -10px rgb(6 24 62 / 0.45), 0 1px 3px rgb(6 24 62 / 0.2);
-        transform: translateX(-50%);
-        transition: color 0.22s;
-    }
-    .glass-bar > * {
-        position: relative;
-    }
-    .glass-lens,
-    .glass-frost,
-    .glass-shine {
-        position: absolute !important;
-        inset: 0;
-        border-radius: 32px;
-        pointer-events: none;
-    }
-    .glass-lens {
-        backdrop-filter: blur(2px);
-    }
-    .has-lens .glass-lens {
-        backdrop-filter: url(#glass-lens);
-    }
-    .glass-frost {
-        --fade-y: linear-gradient(transparent 3px, #000 17px, #000 calc(100% - 17px), transparent calc(100% - 3px));
-        --fade-x: linear-gradient(90deg, transparent 3px, #000 22px, #000 calc(100% - 22px), transparent calc(100% - 3px));
-        background: rgb(255 255 255 / 0.07);
-        backdrop-filter: blur(10px) saturate(1.12);
-        mask-image: var(--fade-y), var(--fade-x);
-        mask-composite: intersect;
-        transition: background-color 0.22s;
-    }
-    .glass-shine {
-        background: linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.03) 45%, rgb(255 255 255 / 0.1));
-        box-shadow: inset 0 1.5px 1px -0.5px rgb(255 255 255 / 0.9), inset 0 -1.5px 1px -0.5px rgb(255 255 255 / 0.55), inset 2px 0 2px -1px rgb(255 255 255 / 0.6),
-            inset -2px 0 2px -1px rgb(255 255 255 / 0.6), inset 0 8px 14px -8px rgb(255 255 255 / 0.4), inset 0 -8px 12px -9px rgb(255 255 255 / 0.35);
-    }
-    .glass-cta {
-        @apply inline-flex h-12 items-center rounded-full bg-cream px-[22px] text-base font-bold whitespace-nowrap text-ink transition-colors hover:bg-white
-            focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sun;
-    }
-    .glass-button {
-        @apply grid size-11 cursor-pointer place-items-center rounded-full transition-colors hover:bg-white/15 focus-visible:outline-3 focus-visible:outline-sun;
-    }
-    .glass-bar[data-tone='light'] {
-        color: var(--color-ink);
-    }
-    .glass-bar[data-tone='light'] .glass-frost {
-        background: rgb(255 255 255 / 0.6);
-    }
-    .glass-bar[data-tone='light'] .glass-shine {
-        background: linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.1));
-        box-shadow: inset 0 0 0 1px rgb(16 40 72 / 0.1), inset 0 2px 1px rgb(255 255 255 / 0.95), inset 0 -2px 1px rgb(255 255 255 / 0.6), inset 0 -10px 14px -10px rgb(16 40 72 / 0.16);
-    }
-    .glass-bar[data-tone='light'] .glass-cta {
-        background: var(--color-ink);
-        color: #fff;
-    }
-    @media (min-width: 40rem) {
-        .glass-bar {
-            height: 64px;
-            padding: 0 8px 0 22px;
-        }
-    }
-
-    @media (prefers-reduced-transparency: reduce) {
-        .glass-lens,
-        .glass-shine {
-            display: none;
-        }
-        .glass-frost {
-            background: var(--color-brand-700) !important;
-            backdrop-filter: none;
-            mask: none;
-        }
-        .glass-bar[data-tone='light'] .glass-frost {
-            background: #fff !important;
-        }
-    }
     @media (prefers-reduced-motion: reduce) {
         .shelf-item-art,
-        .mascot-peek,
-        .glass-bar,
-        .glass-frost {
+        .mascot-peek {
             transition: none;
         }
     }

@@ -2,14 +2,14 @@ import './bootstrap';
 import Alpine from 'alpinejs';
 import fridgeDemo from './fridge-demo';
 import glassBar from './glass-bar';
+import recipeForms from './recipe-forms';
 
-// Guest pages (landing, login, register)
-Alpine.data('fridgeDemo', fridgeDemo);
-Alpine.data('glassBar', glassBar);
+Alpine.data('glassBar', glassBar); // header
+Alpine.data('fridgeDemo', fridgeDemo); // landing page
+Alpine.data('recipeForms', recipeForms); // dashboard
 
 // Global Alpine Store for FoodCycle App State
 Alpine.store('app', {
-    mobileMenuOpen: false,
     openDemo: false,
     showPrefsModal: false,
     theme: 'system',

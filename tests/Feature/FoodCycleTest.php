@@ -572,7 +572,7 @@ class FoodCycleTest extends TestCase
         \Illuminate\Support\Facades\Notification::assertSentTo($user, \Illuminate\Auth\Notifications\VerifyEmail::class);
 
         // Unverified users can still use the app, they just see a reminder
-        $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee('Email Anda belum diverifikasi');
+        $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee('Emailmu belum diverifikasi');
 
         $url = \Illuminate\Support\Facades\URL::temporarySignedRoute('verification.verify', now()->addHour(),
             ['id' => $user->id, 'hash' => sha1($user->email)]);
@@ -631,7 +631,70 @@ class FoodCycleTest extends TestCase
 
         $this->actingAs($user)->get(route('pantry.index'))->assertOk()->assertSee('Bayam')->assertSee('Besok kedaluwarsa');
         $this->actingAs($user)->get(route('dashboard'))->assertOk()
-            ->assertSee('Segera masak sebelum terbuang')->assertSee('Bayam')->assertDontSee('Beras');
+            ->assertSee('Bayam harus dimasak hari ini.')->assertSee('Pakai yang hampir kedaluwarsa');
+    }
+
+    public function test_dashboard_shelf_stays_small_with_a_lot_of_stock(): void
+    {
+        $user = User::factory()->create();
+        foreach (range(1, 20) as $i) {
+            $user->pantryItems()->create(['name' => "Bahan {$i}", 'expires_at' => $i <= 15 ? today()->addDays(21 - $i) : null]);
+        }
+        $user->pantryItems()->create(['name' => 'Susu lama', 'expires_at' => today()->subDays(2)]);
+
+        $shelf = new \App\Support\PantryShelf($user);
+        $names = $shelf->items()->pluck('name');
+
+        $this->assertCount(8, $names);
+        $this->assertSame('Bahan 15', $names->first());
+        $this->assertSame(13, $shelf->hiddenCount());
+        $this->assertCount(21, $shelf->suggestions());
+        $this->assertStringContainsString('Susu lama sudah lewat tanggal', $shelf->summary());
+
+        $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee('Lihat 13 bahan lain');
+    }
+
+    public function test_expired_stock_is_never_picked_automatically(): void
+    {
+        $user = User::factory()->create();
+        $user->pantryItems()->create(['name' => 'Tahu', 'expires_at' => today()->subDay()]);
+        $user->pantryItems()->create(['name' => 'Sawi', 'expires_at' => today()]);
+        $user->pantryItems()->create(['name' => 'Ayam', 'expires_at' => today()->addDays(3)]);
+
+        $shelf = new \App\Support\PantryShelf($user);
+
+        $this->assertSame(['Sawi', 'Ayam'], $shelf->soonNames());
+        $this->assertSame('Sawi harus dimasak hari ini, ayam menyusul. Tahu sudah lewat tanggal, cek dulu sebelum dipakai.', $shelf->summary());
+        // Free places are filled with common ingredients that are not in stock yet
+        $this->assertSame(['Sawi', 'Ayam', 'Tahu', 'Telur', 'Tempe', 'Kangkung', 'Bawang', 'Wortel'], $shelf->items()->pluck('name')->all());
+    }
+
+    public function test_ingredient_names_get_a_fitting_drawing(): void
+    {
+        $expected = [
+            'Kecap manis' => 'botol', 'Daun bawang' => 'sawi', 'Bawang merah' => 'bawang', 'Tepung terigu' => 'kantong', 'Mie telur' => 'kantong',
+            'Telur 6 butir' => 'telur', 'Sisa rendang' => 'wadah', 'Ikan asin' => 'ikan', 'Dada ayam' => 'ayam', 'Buah naga' => 'wadah',
+        ];
+        foreach ($expected as $name => $art) {
+            $this->assertSame($art, \App\Support\FoodArt::for($name), $name);
+            $this->assertFileExists(resource_path("views/components/food/{$art}.blade.php"));
+        }
+    }
+
+    public function test_dashboard_greets_in_indonesian_time(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-23 07:44', 'UTC')); // 14.44 WIB
+
+        $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()->assertSee('Selamat siang');
+    }
+
+    public function test_failed_request_opens_the_same_form_again(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->from(route('dashboard'))->followingRedirects()
+            ->post(route('assistant.fcbb'), ['mode' => 'FCBB', 'budget' => 100, 'meal_type' => 'Sarapan', 'notes' => 'tanpa pedas'])
+            ->assertOk()->assertSee('Batas anggaran minimal adalah Rp 5.000.')->assertSee('tanpa pedas');
     }
 
     public function test_pantry_items_are_private_and_can_be_removed(): void

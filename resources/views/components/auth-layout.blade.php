@@ -7,14 +7,13 @@
 ])
 
 {{-- Shared shell for login / register / password / verification pages: the form is a card standing on a fridge shelf.
-     Password fields (see <x-auth-field secret>) use `show`; the mascot ducks while one is being typed.
-     Logged-in users (email verification) keep the normal app header, so the page only makes room for the glass one for guests. --}}
-<div class="flex min-h-full flex-col bg-ice text-[17px]/[1.6] text-ink dark:bg-night-ice dark:text-slate-50 @guest min-h-screen @endguest"
+     Password fields (see <x-auth-field secret>) use `show`; the mascot ducks while one is being typed. --}}
+<div class="flex min-h-screen flex-col bg-ice text-[17px]/[1.6] text-ink dark:bg-night-ice dark:text-slate-50"
      x-data="{ show: false, typing: false }"
      @focusin="typing = $event.target.matches('[data-secret]')" @focusout="typing = false">
 
     <div data-ground="dark" class="flex flex-1 flex-col overflow-hidden bg-brand-700 text-white">
-        <div class="guest-wrap grid flex-1 justify-center gap-18 pt-[184px] sm:pt-48 @auth !pt-32 @endauth {{ $wide ? 'grid-cols-[minmax(0,500px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)]' : 'grid-cols-[minmax(0,460px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]' }}">
+        <div class="guest-wrap grid flex-1 justify-center gap-18 pt-[184px] sm:pt-48 {{ $wide ? 'grid-cols-[minmax(0,500px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)]' : 'grid-cols-[minmax(0,460px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]' }}">
 
             <!-- Headline and shelves (desktop) -->
             <aside class="hidden flex-col justify-between gap-11 lg:flex">
@@ -38,7 +37,7 @@
                     <h1 class="font-display text-[38px]/[1.05] text-balance">{{ $title }}</h1>
                     @if($subtitle)<p class="mt-2.5 text-base text-ink-soft dark:text-[#b4c5de]">{{ $subtitle }}</p>@endif
 
-                    @guest<x-flash />@endguest
+                    <x-flash />
                     @if(session('status'))
                         <div class="mt-4 rounded-lg bg-[#d8f3c8] px-4 py-3 text-base font-medium text-ink" role="status">{{ session('status') }}</div>
                     @endif
@@ -54,9 +53,7 @@
     </div>
 
     <div class="shelf-board" data-ground="theme"></div>
-    @guest
-        <footer data-ground="theme" class="guest-wrap pt-[18px] pb-5 text-[15px]/normal text-ink-soft dark:text-[#b4c5de]">
-            &copy; {{ date('Y') }} FoodCycle. Estimasi harga dan gizi dihitung oleh AI.
-        </footer>
-    @endguest
+    <footer data-ground="theme" class="guest-wrap pt-[18px] pb-5 text-[15px]/normal text-ink-soft dark:text-[#b4c5de]">
+        &copy; {{ date('Y') }} FoodCycle. Estimasi harga dan gizi dihitung oleh AI.
+    </footer>
 </div>

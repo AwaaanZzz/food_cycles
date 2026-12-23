@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Recipe;
 use App\Services\CommunityRecommender;
+use App\Support\PantryShelf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ use Illuminate\View\View;
 class RecipeController extends Controller
 {
     /**
-     * Dashboard page with 3 Action Cards, stats, and recent recipes.
+     * Dashboard page: pantry shelf, the three recipe forms, this month's stats and the community feed.
      */
     public function dashboard(): View
     {
@@ -30,8 +31,8 @@ class RecipeController extends Controller
             'total_fbpb' => Recipe::where('user_id', $user->id)->where('type', 'fbpb')->count(),
         ];
 
-        // Pantry items that should be cooked soon (expired or within PantryItem::SOON_DAYS days)
-        $expiringItems = $user->pantryItems()->expiringSoon()->get();
+        // The user's stock, soonest expiry first (the page shows at most PantryShelf::SIZE of it)
+        $shelf = new PantryShelf($user);
 
         // "Jejak Hemat": this month's activity
         $monthRecipes = Recipe::where('user_id', $user->id)
@@ -47,9 +48,9 @@ class RecipeController extends Controller
         ];
 
         // Community feed: other users' recipes; photo cards first, recipes without a photo as compact posts
-        $communityFeeds = app(CommunityRecommender::class)->feeds($user, photoLimit: 6, textLimit: 4);
+        $communityFeeds = app(CommunityRecommender::class)->feeds($user, photoLimit: 4, textLimit: 3);
 
-        return view('dashboard', compact('user', 'stats', 'expiringItems', 'monthStats', 'communityFeeds'));
+        return view('dashboard', compact('user', 'stats', 'shelf', 'monthStats', 'communityFeeds'));
     }
 
     /**

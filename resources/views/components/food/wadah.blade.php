@@ -1,0 +1,9 @@
+<x-drawing :attributes="$attributes">
+    <path d="M16 60H124L116 118C115 123 112 126 107 126H33C28 126 25 123 24 118Z" fill="#CFE2F7"/>
+    <path d="M22 84C36 76 50 90 66 82 82 74 98 90 118 82L113 116C112 121 110 123 106 123H34C30 123 28 121 27 116Z" fill="#A8552A" stroke="none"/>
+    <path d="M42 98l10-5M66 104l11 4M88 96l9-4M54 114l9 2M92 112l8-3" stroke="#E08A4E" stroke-width="5"/>
+    <path d="M16 60H124L116 118C115 123 112 126 107 126H33C28 126 25 123 24 118Z"/>
+    <path d="M12 42H128C131 42 133 44 133 47V57C133 60 131 62 128 62H12C9 62 7 60 7 57V47C7 44 9 42 12 42Z" fill="#E04810"/>
+    <path d="M56 42V36C56 33 58 32 60 32H80C82 32 84 33 84 36V42" fill="#C83008"/>
+    <path d="M22 50H48" stroke="#FF9A6B" stroke-width="5"/>
+</x-drawing>

@@ -1,10 +1,11 @@
-// Glass header on guest pages: picks light or dark text from whatever scrolls behind it.
+// Glass header: picks light or dark text from whatever scrolls behind it.
 // Sections announce their backdrop with data-ground="dark" | "light" | "theme"
-// ("theme" = light in light mode, dark in dark mode).
+// ("theme" = light in light mode, dark in dark mode; also used where nothing is announced).
 
-export default (maps) => ({
-    tone: 'dark',
+export default (maps, tone = 'dark') => ({
+    tone,
     lens: false,
+    menu: false,
     frame: 0,
 
     init() {
@@ -19,7 +20,6 @@ export default (maps) => ({
         };
         window.addEventListener('scroll', this.queue, { passive: true });
         window.addEventListener('resize', this.queue);
-        this.$watch('$store.app.isDark', () => this.queue());
         this.measure();
     },
 
@@ -41,7 +41,7 @@ export default (maps) => ({
         const y = spot.top + spot.height / 2;
 
         // The smallest section under the button wins (a white card on a blue page counts as white)
-        let ground = 'dark';
+        let ground = 'theme';
         let smallest = Infinity;
         document.querySelectorAll('[data-ground]').forEach((el) => {
             const box = el.getBoundingClientRect();
@@ -51,6 +51,6 @@ export default (maps) => ({
                 ground = el.dataset.ground;
             }
         });
-        this.tone = ground === 'theme' ? (this.$store.app.isDark ? 'dark' : 'light') : ground;
+        this.tone = ground;
     },
 });

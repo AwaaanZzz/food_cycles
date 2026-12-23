@@ -1,5 +1,7 @@
 @import 'tailwindcss';
+@import './glass.css';
 @import './guest.css';
+@import './home.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -44,7 +46,7 @@
     --color-tomato-900: #812716;
     --color-tomato-950: #461006;
 
-    /* Guest pages (resources/css/guest.css): taken from the logo and the inside of a fridge */
+    /* Guest pages and dashboard (guest.css, home.css): taken from the logo and the inside of a fridge */
     --color-ink: #102848;
     --color-ink-soft: #46597a;
     --color-cream: #fff6e6;
@@ -55,6 +57,9 @@
     --color-night: #0e1c36;
     --color-night-ice: #17325f;
     --color-night-shelf: #2a4f8c;
+
+    /* From here up the glass header has room for the links */
+    --breakpoint-nav: 70rem;
 
     --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
     --shadow-raised: 0 10px 30px -12px rgb(15 23 42 / 0.18);

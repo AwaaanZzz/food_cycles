@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Verifikasi Email - FoodCycle')
+@section('shell', 'bleed')
 
 @section('content')
 <x-auth-layout title="Verifikasi emailmu" headline="Satu langkah lagi" lead="Email yang sudah diverifikasi membuat akunmu bisa dipulihkan kalau lupa kata sandi.">

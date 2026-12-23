@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -18,12 +17,6 @@ class PantryItem extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    /** Items expiring within SOON_DAYS days (including already expired ones). */
-    public function scopeExpiringSoon(Builder $query): Builder
-    {
-        return $query->whereNotNull('expires_at')->whereDate('expires_at', '<=', now()->addDays(self::SOON_DAYS));
     }
 
     /** Whole days until expiry (negative = already expired), or null when no date is set. */
@@ -42,6 +35,20 @@ class PantryItem extends Model
             $d < 0 => 'Kedaluwarsa ' . abs($d) . ' hari lalu',
             $d === 0 => 'Kedaluwarsa hari ini',
             $d === 1 => 'Besok kedaluwarsa',
+            default => $d . ' hari lagi',
+        };
+    }
+
+    /** Shorter status for the tags on the dashboard shelf. */
+    public function getExpiryShortAttribute(): string
+    {
+        $d = $this->days_left;
+
+        return match (true) {
+            $d === null => 'tanpa tanggal',
+            $d < 0 => 'lewat ' . abs($d) . ' hari',
+            $d === 0 => 'hari ini',
+            $d === 1 => 'besok',
             default => $d . ' hari lagi',
         };
     }
