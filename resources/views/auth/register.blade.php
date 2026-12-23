@@ -5,7 +5,7 @@
 @section('shell', 'guest')
 
 @section('guest_header')
-    <x-glass-header>
+    <x-glass-header :mascot="true">
         <a href="{{ route('login') }}" class="glass-cta">Masuk</a>
     </x-glass-header>
 @endsection
@@ -13,6 +13,12 @@
 @section('content')
 <x-auth-layout title="Daftar gratis" :wide="true" headline="Mulai dari isi kulkasmu"
                lead="Susun resep dari bahan sisa, atur menu 7 hari dalam satu anggaran, dan dapat pengingat sebelum bahan kedaluwarsa.">
+    <x-slot:art>
+        <div class="flex items-end gap-6" aria-hidden="true">
+            <x-kitchen.open-fridge class="w-[min(80%,460px)] shrink-0" />
+            <x-food.nasi class="max-w-[104px]" />
+        </div>
+    </x-slot:art>
     <x-google-button label="Daftar dengan Google" />
 
     <form class="space-y-4" action="{{ route('register') }}" method="POST">

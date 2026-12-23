@@ -546,14 +546,16 @@ class FoodCycleTest extends TestCase
 
         $this->get(route('password.reset', ['token' => $token, 'email' => $user->email]))->assertOk();
 
+        // The same minimum as on sign up: 6 characters
+        $this->post(route('password.update'), ['token' => $token, 'email' => $user->email, 'password' => 'lima5', 'password_confirmation' => 'lima5'])->assertSessionHasErrors('password');
         $this->post(route('password.update'), [
             'token' => $token,
             'email' => $user->email,
-            'password' => 'sandibaru123',
-            'password_confirmation' => 'sandibaru123',
+            'password' => 'sandi6',
+            'password_confirmation' => 'sandi6',
         ])->assertRedirect(route('login'));
 
-        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('sandibaru123', $user->fresh()->password));
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('sandi6', $user->fresh()->password));
     }
 
     public function test_forgot_password_does_not_reveal_unknown_emails(): void

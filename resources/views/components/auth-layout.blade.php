@@ -6,34 +6,38 @@
     'lead' => 'Stok dapur, menu mingguan, dan resep yang kamu simpan masih ada di sini.',
 ])
 
-{{-- Shared shell for login / register / password / verification pages: the form is a card standing on a fridge shelf.
+{{-- Shared shell for login / register / password / verification pages: a kitchen wall with the form on it.
+     On wide screens the kitchen counter is beside the form: a window with breakfast things, or (slot: art) something of the page itself.
      Password fields (see <x-auth-field secret>) use `show`; the mascot ducks while one is being typed. --}}
 <div class="flex min-h-screen flex-col bg-ice text-[17px]/[1.6] text-ink dark:bg-night-ice dark:text-slate-50"
      x-data="{ show: false, typing: false }"
      @focusin="typing = $event.target.matches('[data-secret]')" @focusout="typing = false">
 
-    <div data-ground="dark" class="flex flex-1 flex-col overflow-hidden bg-brand-700 text-white">
-        <div class="guest-wrap grid flex-1 justify-center gap-18 pt-[184px] sm:pt-48 {{ $wide ? 'grid-cols-[minmax(0,500px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)]' : 'grid-cols-[minmax(0,460px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]' }}">
+    <div data-ground="dark" class="relative flex flex-1 flex-col overflow-hidden wall-clear text-white">
+        <div class="guest-wrap relative grid flex-1 justify-center gap-18 pt-[160px] {{ $wide ? 'grid-cols-[minmax(0,500px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,500px)]' : 'grid-cols-[minmax(0,460px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]' }}">
 
-            <!-- Headline and shelves (desktop) -->
-            <aside class="hidden flex-col justify-between gap-11 lg:flex">
+            <!-- Headline and counter (desktop) -->
+            <aside class="hidden flex-col justify-between gap-9 lg:-mt-10 lg:flex">
                 <div>
-                    <p class="font-display text-[clamp(52px,6.4vw,92px)]/[0.98] text-balance text-cream">{{ $headline }}</p>
-                    <p class="mt-5 max-w-[30em] text-[19px]/[1.6] text-[#e4eefc]">{{ $lead }}</p>
+                    <p class="font-display text-[clamp(44px,5.2vw,74px)]/[1] text-balance text-cream">{{ $headline }}</p>
+                    <p class="mt-4 max-w-[27em] text-[19px]/[1.55] font-medium text-white">{{ $lead }}</p>
                 </div>
-                @foreach($wide ? [['tomat', 'tahu', 'sawi', 'wortel'], ['nasi', 'telur', 'tempe', 'cabai']] : [['nasi', 'telur', 'tempe', 'cabai']] as $shelf)
-                    <div class="grid grid-cols-4 items-end gap-7 {{ $loop->last ? '' : 'shelf-behind' }}" aria-hidden="true">
-                        @foreach($shelf as $food)
-                            <x-dynamic-component :component="'food.' . $food" class="max-w-[132px]" />
+                @isset($art)
+                    {{ $art }}
+                @else
+                    <div class="auth-counter" aria-hidden="true">
+                        <x-kitchen.window-sill />
+                        @foreach(['nasi', 'telur', 'cabai'] as $food)
+                            <span><x-dynamic-component :component="'food.' . $food" /></span>
                         @endforeach
                     </div>
-                @endforeach
+                @endisset
             </aside>
 
             <!-- Form card -->
-            <section class="relative isolate z-[1] w-full self-end">
+            <section class="relative isolate z-[1] mb-8 w-full self-center">
                 <img src="{{ asset('images/mascot.png') }}" alt="" class="mascot-peek" :class="typing && !show && 'is-hiding'">
-                <div data-ground="theme" class="relative z-[1] rounded-t-md bg-white px-[22px] pt-10 pb-6 text-ink sm:px-9 sm:pt-[42px] dark:bg-[#13274b] dark:text-slate-50">
+                <div data-ground="theme" class="auth-card">
                     <h1 class="font-display text-[38px]/[1.05] text-balance">{{ $title }}</h1>
                     @if($subtitle)<p class="mt-2.5 text-base text-ink-soft dark:text-[#b4c5de]">{{ $subtitle }}</p>@endif
 
