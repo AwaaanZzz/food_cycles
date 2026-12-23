@@ -21,10 +21,16 @@ class ShoppingReceipt
     /** The part of the AI's total that is not in any ingredient price. */
     public readonly int $other;
 
+    /** Do the ticks come from the pantry? Otherwise from what the viewer typed for this recipe. */
+    public readonly bool $fromStock;
+
     /** @param  list<string>|null  $stock  the viewer's usable stock, when it is already loaded (see usableStock) */
     public function __construct(Recipe $recipe, ?User $viewer, ?array $stock = null)
     {
-        $available = $viewer ? [...$stock ?? self::usableStock($viewer), ...$this->typedBy($viewer, $recipe)] : [];
+        // Whoever keeps a pantry has what is in it. For the others, what they cook with is what they have.
+        $stock = $viewer ? $stock ?? self::usableStock($viewer) : [];
+        $this->fromStock = $stock !== [];
+        $available = $stock ?: ($viewer ? $this->typedBy($viewer, $recipe) : []);
 
         $this->items = collect($recipe->ingredients)->map(function ($item) use ($available) {
             $name = trim(is_array($item) ? (string) ($item['name'] ?? 'Bahan') : (string) $item);

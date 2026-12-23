@@ -865,6 +865,13 @@ class FoodCycleTest extends TestCase
         $this->assertSame('Sawi harus dimasak hari ini, ayam menyusul. Tahu sudah lewat tanggal, cek dulu sebelum dipakai.', $shelf->summary());
         // Free places are filled with common ingredients that are not in stock yet
         $this->assertSame(['Sawi', 'Ayam', 'Tahu', 'Telur', 'Tempe', 'Kangkung', 'Bawang', 'Wortel'], $shelf->items()->pluck('name')->all());
+        $this->assertSame([true, true, true, false, false, false, false, false], $shelf->items()->pluck('owned')->all());
+        $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertSee('belum punya')->assertSee('stock-item is-missing', false);
+
+        // Before anything is recorded they are just what may be at home
+        $new = User::factory()->create();
+        $this->assertNotContains(false, (new \App\Support\PantryShelf($new))->items()->pluck('owned')->all());
+        $this->actingAs($new)->get(route('dashboard'))->assertOk()->assertDontSee('belum punya');
     }
 
     public function test_ingredient_names_get_a_fitting_drawing(): void
@@ -895,6 +902,15 @@ class FoodCycleTest extends TestCase
         $this->assertTrue($has('Kecap Manis, Garam, dan Minyak', ['garam', 'kecap', 'minyak goreng']));
         $this->assertTrue($has('Ayam atau tahu', ['tahu']));
 
+        // Meat without an animal is beef; other cuts are chicken
+        $this->assertTrue($has('Daging Sapi Cincang', ['daging']));
+        $this->assertTrue($has('Daging giling', ['Daging sapi']));
+        $this->assertTrue($has('Daging', ['daging cincang']));
+        $this->assertTrue($has('Dada fillet', ['ayam']));
+        $this->assertTrue($has('Sisa daging', ['daging sapi']));
+        $this->assertFalse($has('Daging Ayam', ['daging']));
+        $this->assertFalse($has('Daging Kambing', ['Daging']));
+
         $this->assertFalse($has('Telur Ayam', ['ayam'])); // an egg is not chicken
         $this->assertFalse($has('Daging Sapi', ['daging ayam']));
         $this->assertFalse($has('Bawang Putih', ['Bawang merah']));
@@ -919,17 +935,22 @@ class FoodCycleTest extends TestCase
         ]);
 
         $receipt = new \App\Support\ShoppingReceipt($recipe, $owner);
-        $this->assertSame([true, false, true, false], array_column($receipt->items, 'have'));
+        $this->assertSame([false, false, true, false], array_column($receipt->items, 'have'));
         $this->assertSame(20000, $receipt->total);
         $this->assertSame(3000, $receipt->other);
-        $this->assertSame(13000, $receipt->toBuyCost());
+        $this->assertSame(18000, $receipt->toBuyCost());
+        $this->assertTrue($receipt->fromStock); // so what was only typed (tempe) still has to be bought
 
         // Another user and a guest never see what the owner typed or keeps at home
         foreach ([User::factory()->create(), null] as $viewer) {
             $this->assertSame([], array_filter(array_column((new \App\Support\ShoppingReceipt($recipe, $viewer))->items, 'have')));
         }
 
-        $this->actingAs($owner)->get(route('recipes.show', $recipe->id))->assertOk()->assertSee('Beli 2 bahan')->assertSee('Rp 13.000');
+        $this->actingAs($owner)->get(route('recipes.show', $recipe->id))->assertOk()->assertSee('Beli 3 bahan')->assertSee('Rp 18.000')->assertSee('Yang ada di stok dapurmu sudah dicentang');
+
+        // Without a pantry, what was typed is what there is
+        $owner->pantryItems()->delete();
+        $this->actingAs($owner)->get(route('recipes.show', $recipe->id))->assertOk()->assertSee('Beli 3 bahan')->assertSee('Rp 15.000')->assertSee('Bahan yang kamu tulis sudah dicentang');
         $this->actingAs(User::factory()->create())->get(route('community.show', $recipe->id))->assertOk()
             ->assertSee('Beli 4 bahan')->assertDontSee('Catatan pribadi')->assertDontSee('Hapus resep');
     }

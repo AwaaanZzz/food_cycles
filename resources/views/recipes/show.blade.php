@@ -168,7 +168,7 @@
                     <h2 id="ingredients-title" class="font-display text-[30px]/[1.05]">Bahan</h2>
                     <p class="mt-[5px] text-[15px]/[1.45] text-ink-soft">
                         {{ $origin }}, <time datetime="{{ $recipe->created_at->toIso8601String() }}">{{ $recipe->created_at->translatedFormat('j F Y') }} pukul {{ $recipe->created_at->format('H.i') }}</time>.<br>
-                        {{ $ticked ? 'Yang kamu punya sudah dicentang, cek lagi jumlahnya.' : 'Centang yang sudah ada di dapur.' }}
+                        {{ $ticked ? ($receipt->fromStock ? 'Yang ada di stok dapurmu sudah dicentang, cek lagi jumlahnya.' : 'Bahan yang kamu tulis sudah dicentang, cek lagi jumlahnya.') : 'Centang yang sudah ada di dapur.' }}
                     </p>
 
                     <ul class="mt-3.5">

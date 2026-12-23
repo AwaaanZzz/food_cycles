@@ -14,7 +14,13 @@ class IngredientMatcher
     private const SPELLING = ['cabe' => 'cabai', 'lombok' => 'cabai', 'telor' => 'telur', 'mie' => 'mi', 'krupuk' => 'kerupuk', 'saos' => 'saus'];
 
     /** Cuts and forms that come before the actual ingredient. */
-    private const CUTS = ['daging', 'dada', 'paha', 'sayap', 'fillet', 'filet', 'potongan', 'irisan', 'sisa'];
+    private const FORMS = ['fillet', 'filet', 'potongan', 'irisan', 'sisa'];
+    private const CUTS = ['daging', 'dada', 'paha', 'sayap', ...self::FORMS];
+
+    /** The animal when only the cut is named: "daging cincang" is beef, "sayap" is chicken. */
+    private const ANIMAL = ['daging' => 'sapi', 'dada' => 'ayam', 'paha' => 'ayam', 'sayap' => 'ayam'];
+
+    private const ANIMALS = ['sapi', 'ayam', 'kambing', 'domba', 'kerbau', 'bebek', 'kalkun', 'kelinci', 'babi', 'ikan', 'udang', 'kepiting', 'rajungan', 'cumi', 'kerang'];
 
     /** Amounts and filler words people type along with a name. */
     private const NOISE = ['gram', 'gr', 'g', 'kg', 'kilo', 'ons', 'ml', 'liter', 'butir', 'buah', 'siung', 'ikat', 'papan', 'potong', 'lembar', 'batang',
@@ -62,7 +68,24 @@ class IngredientMatcher
         $words = array_map(fn (string $word) => self::SPELLING[$word] ?? $word, $words);
         $words = array_values(array_diff($words, self::NOISE));
 
-        while (count($words) > 1 && in_array($words[0], self::CUTS, true)) {
+        $words = self::without(self::FORMS, $words);
+        if (isset(self::ANIMAL[$words[0] ?? '']) && !array_intersect($words, self::ANIMALS)) {
+            $words = [self::ANIMAL[$words[0]], ...array_diff(array_slice($words, 1), self::CUTS)];
+        }
+
+        return self::without(self::CUTS, $words);
+    }
+
+    /**
+     * The name from the first word that is not one of these; the last word always stays.
+     *
+     * @param  list<string>  $before
+     * @param  list<string>  $words
+     * @return list<string>
+     */
+    private static function without(array $before, array $words): array
+    {
+        while (count($words) > 1 && in_array($words[0], $before, true)) {
             array_shift($words);
         }
 

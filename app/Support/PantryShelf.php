@@ -34,9 +34,10 @@ class PantryShelf
     }
 
     /**
-     * What stands on the shelf.
+     * What stands on the shelf. What is not in the pantry (owned = false) only fills the empty places, as a suggestion to buy;
+     * for users who have not recorded anything yet it is simply what they may have at home.
      *
-     * @return Collection<int, array{name: string, art: string, note: ?string, soon: bool}>
+     * @return Collection<int, array{name: string, art: string, note: ?string, soon: bool, owned: bool}>
      */
     public function items(): Collection
     {
@@ -45,15 +46,18 @@ class PantryShelf
             'art' => FoodArt::for($item->name),
             'note' => $item->expiry_short,
             'soon' => $item->isSoon() || $item->isExpired(),
+            'owned' => true,
         ]);
 
+        $bare = $this->stock->every(fn (PantryItem $item) => $item->isExpired()); // as ShoppingReceipt sees it: nothing recorded
         $common = collect(self::COMMON)
             ->reject(fn (string $name) => $this->stock->contains(fn (PantryItem $item) => Str::contains($item->name, $name, true)))
             ->map(fn (string $name) => [
                 'name' => $name,
                 'art' => FoodArt::for($name),
-                'note' => $this->stock->isEmpty() ? null : 'belum dicatat',
+                'note' => $bare ? null : 'belum punya',
                 'soon' => false,
+                'owned' => $bare,
             ]);
 
         return $items->concat($common)->take(self::SIZE)->values();

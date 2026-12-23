@@ -107,6 +107,25 @@
     .stock-item[aria-pressed='true'] .stock-note {
         color: var(--color-ink);
     }
+    /* Not in the pantry: only its shape, until it is picked to be bought */
+    .stock-item.is-missing:not([aria-pressed='true']) {
+        .stock-art {
+            opacity: 0.22;
+            filter: brightness(0) invert(1);
+        }
+        .stock-tag {
+            background: none;
+            color: var(--text);
+            outline: 1.5px dashed color-mix(in srgb, var(--text) 45%, transparent);
+            outline-offset: -1.5px;
+        }
+        .stock-name::before {
+            content: '+ ';
+        }
+        .stock-note {
+            color: var(--soft);
+        }
+    }
     /* Link on the front of the lowest shelf */
     .stock-more {
         position: relative;
