@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './glass.css';
 @import './guest.css';
+@import './landing.css';
 @import './kitchen.css';
 @import './home.css';
 @import './cooking.css';

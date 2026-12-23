@@ -1,0 +1,534 @@
+/* ------------------------------------------------------------------
+ | Landing page (welcome.blade.php): photos and plain type instead of the drawn kitchen.
+ | Text of 18px and up; headings in the text font, not the round display font.
+ ------------------------------------------------------------------ */
+@layer components {
+    .land {
+        font-size: 18px;
+        line-height: 1.6;
+
+        h1,
+        h2,
+        h3 {
+            font-weight: 800;
+            letter-spacing: -0.022em;
+            text-wrap: balance;
+        }
+        h2 {
+            font-size: clamp(31px, 3.4vw, 44px);
+            line-height: 1.14;
+        }
+        h3 {
+            font-size: 23px;
+            line-height: 1.25;
+            letter-spacing: -0.014em;
+        }
+    }
+    .land-part {
+        padding-block: 60px;
+    }
+    .land-lead {
+        margin-top: 10px;
+        font-size: 19px;
+    }
+    .land-lead,
+    .land-ways p,
+    .land-help p,
+    .land-ask details p {
+        @apply text-ink-soft dark:text-[#b4c5de];
+    }
+
+    /* ---------- Hero: the photo melts into the blue ---------- */
+    .land-hero {
+        position: relative;
+        overflow: hidden;
+        padding: 338px 0 46px;
+        background: #0a3d8f;
+        color: #fff;
+
+        &::before {
+            content: '';
+            position: absolute;
+            z-index: 1;
+            inset: 0 0 auto;
+            height: 130px;
+            background: linear-gradient(rgb(6 32 84 / 0.6), transparent);
+        }
+        > .guest-wrap {
+            z-index: 2;
+        }
+    }
+    .land-hero-photo {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 356px;
+        object-fit: cover;
+        mask-image: linear-gradient(#000 62%, transparent);
+    }
+    .land-hero-text {
+        h1 {
+            font-size: clamp(38px, 4.3vw, 62px);
+            line-height: 1.08;
+            letter-spacing: -0.03em;
+        }
+        p {
+            margin-top: 18px;
+            font-size: 20px;
+            line-height: 1.55;
+        }
+    }
+    .land-ghost {
+        @apply inline-flex min-h-14 items-center rounded-[10px] border-2 border-white/80 px-6 text-lg font-bold text-white transition-colors hover:bg-white/15
+            focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-cream;
+    }
+
+    /* ---------- Try it: photos of ingredients, and next to them what they become ---------- */
+    .land-try {
+        display: grid;
+        margin-top: 28px;
+        gap: 26px;
+    }
+    .land-foods {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px 12px;
+
+        > button {
+            position: relative;
+            cursor: pointer;
+            border-radius: 12px;
+        }
+        > button:focus-visible {
+            outline: 3px solid var(--color-sun);
+            outline-offset: 4px;
+        }
+        img {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 12px;
+            transition: box-shadow 0.15s;
+        }
+        span {
+            display: block;
+            margin-top: 9px;
+            font-size: 16px;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+        /* Tick on the photo */
+        > button::after {
+            content: '';
+            position: absolute;
+            top: 7px;
+            right: 7px;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: var(--color-brand-700)
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5 6.7 11.7 12.5 5'/%3E%3C/svg%3E") center / 18px no-repeat;
+            box-shadow: 0 0 0 2px #fff;
+            opacity: 0;
+            scale: 0.6;
+            transition: opacity 0.15s, scale 0.15s;
+        }
+        > button:hover img {
+            box-shadow: 0 0 0 3px #b9cbe0;
+        }
+        > [aria-pressed='true'] img {
+            box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--color-brand-700);
+        }
+        > [aria-pressed='true'] span {
+            font-weight: 800;
+        }
+        > [aria-pressed='true']::after {
+            opacity: 1;
+            scale: 1;
+        }
+    }
+    .dark .land-foods {
+        > button:hover img {
+            box-shadow: 0 0 0 3px #3a5482;
+        }
+        > [aria-pressed='true'] img {
+            box-shadow: 0 0 0 3px var(--color-night), 0 0 0 7px #7db3ee;
+        }
+    }
+    .land-note {
+        margin-top: 24px;
+        font-size: 17px;
+        @apply text-ink-soft dark:text-[#b4c5de];
+    }
+    .land-recipe {
+        display: flex;
+        min-height: 472px;
+        padding: 28px 22px;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 28px;
+        border-radius: 16px;
+        background: #0a3d8f;
+        color: #fff;
+
+        h3 {
+            font-size: clamp(31px, 3.1vw, 42px);
+            line-height: 1.1;
+            letter-spacing: -0.028em;
+        }
+    }
+    .land-used {
+        display: flex;
+        margin-bottom: 20px;
+        padding-left: 10px;
+
+        > img {
+            width: 74px;
+            height: 74px;
+            margin-left: -14px;
+            border: 4px solid #0a3d8f;
+            border-radius: 50%;
+        }
+    }
+    .land-facts {
+        margin-top: 10px;
+        color: #ffd27a;
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+    .land-step {
+        max-width: 27em;
+        margin-top: 18px;
+        font-size: 19px;
+        line-height: 1.5;
+    }
+    .land-left {
+        margin-top: 10px;
+        color: #cfe0f8;
+    }
+
+    /* ---------- Three ways ---------- */
+    .land-ways {
+        display: grid;
+        margin-top: 32px;
+        gap: 34px;
+
+        img {
+            width: 100%;
+            aspect-ratio: 3 / 2;
+            border-radius: 12px;
+            object-fit: cover;
+        }
+        h3 {
+            margin-top: 18px;
+        }
+        p {
+            margin-top: 6px;
+        }
+    }
+
+    /* ---------- What else it does ---------- */
+    .land-help {
+        display: grid;
+        margin-top: 30px;
+        gap: 48px 30px;
+
+        p {
+            margin-top: 6px;
+        }
+        img {
+            width: 100%;
+            object-fit: cover;
+        }
+    }
+    /* Seven plates in a row; on a phone four and three, the last one wide */
+    .land-week {
+        display: grid;
+        margin-top: 20px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px 8px;
+        line-height: 1.3;
+
+        > li:last-child {
+            grid-column: span 2;
+        }
+        img {
+            height: 116px;
+            margin-bottom: 8px;
+            border-radius: 10px;
+        }
+        b,
+        span {
+            display: block;
+        }
+        b {
+            font-weight: 800;
+        }
+        span {
+            font-size: 16px;
+        }
+    }
+    .land-stock,
+    .land-shop {
+        position: relative;
+        margin-top: 20px;
+
+        > img {
+            aspect-ratio: 3 / 2;
+            border-radius: 12px;
+        }
+    }
+    .land-shop > img {
+        aspect-ratio: 1134 / 1059;
+    }
+    /* A sign on a stick; its place is where the stick goes in */
+    .land-stock li {
+        position: absolute;
+        padding: 6px 11px 7px;
+        translate: -50% calc(-100% - 12px);
+        border-radius: 4px;
+        background: #fff;
+        color: var(--color-ink);
+        font-size: 15px;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+
+        > b {
+            display: block;
+            font-size: 18px;
+            font-weight: 800;
+        }
+        &::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: calc(50% - 2px);
+            width: 4px;
+            height: 12px;
+            background: inherit;
+        }
+        &.is-now {
+            background: #c93a08;
+            color: #fff;
+        }
+        &.is-soon {
+            background: var(--color-sun);
+        }
+    }
+    .land-chat {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        padding: 14px 20px 16px;
+        border-radius: 16px 16px 4px;
+        background: #d8f3c8;
+        color: var(--color-ink);
+        font-size: 17px;
+        line-height: 1.5;
+    }
+    .land-names {
+        margin-top: 4px;
+
+        > summary {
+            width: fit-content;
+            cursor: pointer;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+        > summary:focus-visible {
+            outline: 3px solid var(--color-sun);
+            outline-offset: 3px;
+        }
+    }
+
+    /* ---------- Questions ---------- */
+    .land-ask {
+        display: grid;
+        gap: 22px 72px;
+        align-items: start;
+
+        details {
+            border-bottom: 1.5px solid #b9cbe0;
+        }
+        details:first-child {
+            border-top: 1.5px solid #b9cbe0;
+        }
+        summary {
+            display: flex;
+            min-height: 66px;
+            padding-block: 12px;
+            cursor: pointer;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            font-size: 19px;
+            font-weight: 700;
+            line-height: 1.35;
+            list-style: none;
+        }
+        summary::-webkit-details-marker {
+            display: none;
+        }
+        summary:focus-visible {
+            outline: 3px solid var(--color-sun);
+            outline-offset: 2px;
+        }
+        svg {
+            width: 20px;
+            flex: none;
+            transition: rotate 0.18s;
+        }
+        [open] svg {
+            rotate: 180deg;
+        }
+        p {
+            max-width: 38em;
+            padding-bottom: 20px;
+        }
+    }
+    .dark .land-ask details {
+        border-color: #3a5482;
+    }
+
+    /* ---------- Closing ---------- */
+    .land-end {
+        position: relative;
+        overflow: hidden;
+        padding-block: 66px 70px;
+        background: #0a3d8f;
+        color: #fff;
+
+        > img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.24;
+        }
+        h2 {
+            max-width: 15em;
+            font-size: clamp(33px, 4vw, 52px);
+        }
+        p {
+            margin-top: 12px;
+            font-size: 20px;
+        }
+    }
+
+    @media (min-width: 40rem) {
+        .land-foods {
+            gap: 22px 18px;
+
+            span {
+                font-size: 18px;
+            }
+        }
+        .land-recipe {
+            padding: 36px 38px;
+        }
+    }
+    @media (min-width: 48rem) {
+        .land-ways {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 30px;
+        }
+        /* The two photos below the week are equally high: 3:2 next to almost square */
+        .land-help {
+            grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+            grid-template-rows: auto repeat(3, auto);
+
+            > article:first-child {
+                grid-column: 1 / -1;
+            }
+            > article:not(:first-child) {
+                display: grid;
+                grid-row: 2 / 5;
+                grid-template-rows: subgrid;
+                row-gap: 0;
+
+                > h3 {
+                    align-self: end;
+                }
+            }
+        }
+        .land-week {
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 10px;
+
+            > li:last-child {
+                grid-column: auto;
+            }
+            img {
+                height: auto;
+                aspect-ratio: 3 / 4;
+                margin-bottom: 12px;
+                border-radius: 12px;
+            }
+        }
+        .land-shop > img {
+            height: 100%;
+        }
+    }
+    @media (min-width: 64rem) {
+        .land-part {
+            padding-block: 88px;
+        }
+        .land-hero {
+            display: grid;
+            min-height: min(700px, 100vh);
+            padding: 128px 0 64px;
+            align-items: center;
+        }
+        .land-hero-photo {
+            right: 0;
+            left: auto;
+            width: 64%;
+            height: 100%;
+            object-position: 0 50%;
+            mask-image: linear-gradient(90deg, transparent 4%, #000 42%);
+        }
+        .land-hero-text {
+            max-width: min(45%, 560px);
+        }
+        .land-try {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 430px);
+            gap: 44px;
+        }
+        /* Room for the longest recipe, so nothing jumps */
+        .land-recipe {
+            min-height: 520px;
+        }
+        .land-help {
+            margin-top: 38px;
+            row-gap: 60px;
+        }
+        .land-week span {
+            font-size: 18px;
+        }
+        .land-stock li {
+            padding: 9px 15px 10px;
+            translate: -50% calc(-100% - 30px);
+            font-size: 17px;
+
+            > b {
+                font-size: 23px;
+            }
+            &::after {
+                height: 30px;
+            }
+        }
+        .land-chat {
+            top: 22px;
+            right: 22px;
+            padding: 17px 24px 19px;
+            font-size: 18px;
+        }
+        .land-ask {
+            grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+        }
+    }
+}

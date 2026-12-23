@@ -18,7 +18,7 @@ class FoodCycleTest extends TestCase
 
     public function test_guest_sees_landing_page_and_user_goes_to_dashboard(): void
     {
-        $this->get('/')->assertOk()->assertSee('tanpa sisa', false)->assertSee('Ada apa di kulkasmu?')->assertSee('Daftar gratis')
+        $this->get('/')->assertOk()->assertSee('tanpa sisa', false)->assertSee('Masak enak dari bahan yang ada di rumah')->assertSee('Daftar gratis')
             ->assertSee('<meta property="og:title"', false);
 
         $this->actingAs(User::factory()->create())->get('/')->assertRedirect(route('dashboard'));

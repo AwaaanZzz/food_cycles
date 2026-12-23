@@ -68,9 +68,9 @@ export default (initial = []) => ({
         return {
             name,
             step,
+            keys: needs,
             meta: `${minutes} menit, sekitar Rp\u00a0${price}.000 untuk 2\u00a0porsi`,
-            used: sentence(needs),
-            left: rest.length ? sentence(rest) : 'Tidak ada, semua terpakai',
+            left: rest.length ? `${sentence(rest)} masih bisa disimpan untuk besok.` : '',
         };
     },
 });
