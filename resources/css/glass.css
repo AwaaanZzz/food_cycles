@@ -81,6 +81,11 @@
     .glass-nav a {
         @apply inline-flex h-11 items-center rounded-full px-[15px] text-[15px] font-semibold whitespace-nowrap transition-colors hover:bg-white/15 focus-visible:outline-3 focus-visible:outline-sun;
     }
+    @media (max-width: 75rem) {
+        .glass-nav a {
+            padding-inline: 11px;
+        }
+    }
     .glass-nav a[aria-current] {
         background: rgb(255 255 255 / 0.22);
         box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);

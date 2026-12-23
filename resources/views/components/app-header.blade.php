@@ -5,6 +5,7 @@
     // [route name or pattern (".*" = whole section), label, icon path]
     $links = [
         ['dashboard', 'Beranda', 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],
+        ['community.*', 'Komunitas', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8'],
         ['recipes.index', 'Riwayat', 'M12 7v5l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z'],
         ['recipes.saved', 'Tersimpan', 'M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-3.5L5 21V5z'],
         ['pantry.*', 'Stok dapur', 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
@@ -57,7 +58,7 @@
     </x-glass-header>
 
     <nav class="glass-dock" aria-label="Navigasi bawah">
-        @foreach([$links[0], $links[1], null, ['pantry.*', 'Stok', $links[3][2]], ['profile', 'Profil', $person]] as $link)
+        @foreach([$links[0], $links[2], null, ['pantry.*', 'Stok', $links[4][2]], ['profile', 'Profil', $person]] as $link)
             @if($link)
                 <a href="{{ $url($link[0]) }}" @if(request()->routeIs($link[0])) aria-current="page" @endif><x-icon :d="$link[2]" />{{ $link[1] }}</a>
             @else
