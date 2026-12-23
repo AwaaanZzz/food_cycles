@@ -190,6 +190,8 @@ PROMPT;
         $dietaryPrefs = $user && !empty($user->dietary_preferences) ? implode(', ', $user->dietary_preferences) : 'Umum';
         $tools = $user && !empty($user->available_tools) ? implode(', ', $user->available_tools) : 'Kompor, Wajan, Panci';
         $formatted = 'Rp ' . number_format($budget, 0, ',', '.');
+        $stock = array_slice($params['stock'] ?? [], 0, 40);
+        $stockRule = $stock ? "\n8. Bahan yang SUDAH ADA di dapur: " . implode(', ', $stock) . '. Pakai bahan ini lebih dulu di awal minggu, dan JANGAN masukkan ke "shopping_list".' : '';
 
         if (!$this->isConfigured()) {
             return $this->getMockWeeklyPlan($budget, $servings);
@@ -205,7 +207,7 @@ ATURAN WAJIB:
 4. Preferensi diet: {$dietaryPrefs}. Alat masak yang tersedia: {$tools}.
 5. Catatan pengguna: {$notes}
 6. "shopping_list" adalah gabungan semua bahan yang perlu dibeli untuk seminggu, dengan takaran total dan harga.
-7. "estimated_cost" setiap hari dan total harus angka integer Rupiah tanpa titik atau simbol.
+7. "estimated_cost" setiap hari dan total harus angka integer Rupiah tanpa titik atau simbol.{$stockRule}
 PROMPT;
 
         $payload = [

@@ -6,6 +6,7 @@ import pantryRacks from './pantry-racks';
 import recipeForms from './recipe-forms';
 import recipePage from './recipe-page';
 import recipeShelf, { saveHeart } from './recipe-shelf';
+import weekMenu from './week-menu';
 
 Alpine.data('glassBar', glassBar); // header
 Alpine.data('fridgeDemo', fridgeDemo); // landing page
@@ -14,6 +15,7 @@ Alpine.data('recipePage', recipePage); // one recipe
 Alpine.data('recipeShelf', recipeShelf); // Riwayat and Tersimpan
 Alpine.data('pantryRacks', pantryRacks); // Stok dapur
 Alpine.data('saveHeart', saveHeart); // a dish on those shelves
+Alpine.data('weekMenu', weekMenu); // Menu mingguan
 
 // Global Alpine Store for FoodCycle App State
 Alpine.store('app', {

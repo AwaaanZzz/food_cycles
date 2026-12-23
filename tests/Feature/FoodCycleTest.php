@@ -960,6 +960,75 @@ class FoodCycleTest extends TestCase
         $this->assertSame(0, \App\Models\PantryItem::count());
     }
 
+    private function weekFor(User $user, array $extra = []): \App\Models\MealPlan
+    {
+        return $user->mealPlans()->create($extra + [
+            'title' => 'Menu Rumahan', 'budget' => 100000, 'estimated_cost' => 60000, 'servings' => '2 porsi', 'tips' => 'Belanja pagi.',
+            'days' => collect(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'])->map(fn ($day) => ['day' => $day, 'menu' => "Tumis Tahu $day", 'description' => 'Enak', 'estimated_cost' => 9000, 'main_ingredients' => ['Tahu', 'Cabai']])->all(),
+            'shopping_list' => [['name' => 'Tahu', 'amount' => '10 potong', 'estimated_price' => 20000], ['name' => 'Cabai', 'amount' => '', 'estimated_price' => 40000]],
+        ]);
+    }
+
+    public function test_weekly_menu_opens_on_today_and_knows_what_is_at_home(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-23 12:00', 'Asia/Jakarta')); // Wednesday
+        $user = User::factory()->create();
+        $this->actingAs($user)->get(route('meal-plans.index'))->assertOk()->assertSee('Masak apa seminggu ini?');
+
+        $user->pantryItems()->create(['name' => 'Tahu putih']);
+        $old = $this->weekFor($user, ['title' => 'Menu Lama']);
+        $old->forceFill(['created_at' => now()->subDays(20)])->save();
+        $plan = $this->weekFor($user);
+
+        $week = new \App\Support\WeekMenu($plan, $user);
+        $this->assertSame(2, $week->today());
+        $this->assertSame('wajan', $week->days[2]['dish']['vessel']);
+        $this->assertSame([true, false], array_column($week->shopping, 'have'));
+        $this->assertNull((new \App\Support\WeekMenu($old->fresh(), $user))->today());
+
+        $this->actingAs($user)->get(route('meal-plans.index'))->assertOk()
+            ->assertSee('Menu minggu ini')->assertSee("masih sisa Rp\u{a0}40.000 dari anggaran Rp\u{a0}100.000.")->assertSee('Rabu, hari ini')
+            ->assertSee('Punya 1 dari 2 bahan utama')->assertSee('Tinggal 1 bahan')->assertSee('Menu Lama');
+        $this->actingAs($user)->get(route('meal-plans.show', $old->id))->assertOk()->assertSee('Menu 3 Desember')->assertDontSee('hari ini');
+    }
+
+    public function test_bought_groceries_go_into_the_pantry_once(): void
+    {
+        $user = User::factory()->create();
+        $plan = $this->weekFor($user);
+
+        $this->actingAs($user)->patchJson(route('meal-plans.shop', $plan->id), ['bought' => [1]])->assertNoContent();
+        $this->assertSame([false, true], array_column($plan->fresh()->shopping_list, 'bought'));
+
+        $this->actingAs($user)->post(route('meal-plans.stock', $plan->id), ['bought' => [0]])->assertSessionHas('success');
+        $this->assertSame(['Tahu' => '10 potong'], $user->pantryItems()->pluck('quantity', 'name')->all());
+
+        // The same basket again adds nothing twice
+        $this->actingAs($user)->post(route('meal-plans.stock', $plan->id), ['bought' => [0]])->assertSessionHas('warning');
+        $this->actingAs($user)->post(route('meal-plans.stock', $plan->id), ['bought' => [1]])->assertSessionHas('success');
+        $this->assertSame(2, $user->pantryItems()->count());
+
+        $this->actingAs(User::factory()->create())->post(route('meal-plans.stock', $plan->id), ['bought' => [0]])->assertNotFound();
+    }
+
+    public function test_weekly_menu_can_start_from_the_pantry(): void
+    {
+        config(['services.gemini.api_key' => 'test-key']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response('', 500)]);
+        $user = User::factory()->create();
+        $user->pantryItems()->create(['name' => 'Tempe mendoan']);
+        $user->pantryItems()->create(['name' => 'Susu basi', 'expires_at' => today()->subDay()]);
+        $input = ['budget' => 150000, 'servings' => '2 porsi', 'meals' => 'Makan malam saja'];
+
+        $this->actingAs($user)->post(route('meal-plans.store'), $input + ['use_stock' => '1']);
+        Http::assertSent(fn ($request) => str_contains($request->body(), 'Tempe mendoan') && !str_contains($request->body(), 'Susu basi'));
+
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response('', 500)]);
+        $before = count(Http::recorded(fn ($request) => str_contains($request->body(), 'Tempe mendoan')));
+        $this->actingAs($user)->post(route('meal-plans.store'), $input);
+        $this->assertCount($before, Http::recorded(fn ($request) => str_contains($request->body(), 'Tempe mendoan')));
+    }
+
     public function test_weekly_meal_plan_is_generated_and_saved(): void
     {
         config(['services.gemini.api_key' => 'test-key']);

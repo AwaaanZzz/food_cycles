@@ -113,6 +113,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/meal-plans', [MealPlanController::class, 'index'])->name('meal-plans.index');
     Route::post('/meal-plans', [MealPlanController::class, 'store'])->middleware('throttle:5,1')->name('meal-plans.store');
     Route::get('/meal-plans/{id}', [MealPlanController::class, 'show'])->whereNumber('id')->name('meal-plans.show');
+    Route::patch('/meal-plans/{id}/shopping', [MealPlanController::class, 'shop'])->whereNumber('id')->name('meal-plans.shop');
+    Route::post('/meal-plans/{id}/pantry', [MealPlanController::class, 'stock'])->whereNumber('id')->name('meal-plans.stock');
     Route::delete('/meal-plans/{id}', [MealPlanController::class, 'destroy'])->whereNumber('id')->name('meal-plans.destroy');
 
     // Media streaming route for recipe photos — only the owner of the recipe may view its photo

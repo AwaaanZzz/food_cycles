@@ -16,7 +16,7 @@ class FoodArt
     private const WORDS = [
         'wadah' => 'sisa|rendang|semur|opor|sambal|sayur asem',
         'botol' => 'kecap|minyak|saus|saos|susu|santan|cuka|sirup|madu|yogurt',
-        'sawi' => 'kacang panjang|daun|sawi|bayam|kangkung|selada|kol|kubis|brokoli|pakcoy|pokcoy|buncis|seledri|katuk|kemangi|toge|tauge|sayur|sayuran',
+        'sawi' => 'kacang panjang|daun|sawi|bayam|kangkung|selada|kol|kubis|brokoli|pakcoy|pokcoy|buncis|seledri|katuk|kemangi|toge|tauge|timun|ketimun|mentimun|labu siam|terong|terung|oyong|pare|lalapan|sayur|sayuran',
         'kantong' => 'tepung|terigu|maizena|tapioka|beras|gula|garam|kerupuk|krupuk|mie|mi|bihun|soun|kaldu|bubuk|merica|lada|ketumbar|kopi|teh|kacang|pasta|spageti|spaghetti|makaroni|oat|indomie|penyedap',
         'cabai' => 'cabai|cabe|rawit|lombok|paprika',
         'bawang' => 'bawang',
