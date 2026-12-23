@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\PantryItem;
 use App\Models\Recipe;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -538,6 +539,63 @@ class FoodCycleTest extends TestCase
 
         $this->actingAs($user)->get(route('recipes.index', ['q' => 'Kangkung']))
             ->assertSee('Sup Hangat')->assertDontSee('Nasi Goreng');
+    }
+
+    public function test_history_is_grouped_by_period(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-23 12:00', 'Asia/Jakarta'));
+        $user = User::factory()->create();
+        foreach (['Baru' => 0, 'Kemarin' => 1, 'Awal bulan' => 15, 'Bulan lalu' => 40, 'Tahun lalu' => 400] as $title => $days) {
+            Recipe::factory()->for($user)->create(['title' => $title, 'created_at' => now()->subDays($days), 'ingredients' => [['name' => 'Telur ayam'], ['name' => 'Tahu putih'], ['name' => 'Bawang merah']]]);
+        }
+
+        $this->actingAs($user)->get(route('recipes.index'))->assertOk()
+            ->assertSee('5 resep sejak 18 November 2025. Telur dan tahu paling sering kamu pakai.')
+            ->assertSeeInOrder(['Hari ini', 'Baru', '7 hari terakhir', 'Kemarin', 'Desember', 'Awal bulan', 'November', 'Bulan lalu', 'November 2025', 'Tahun lalu']);
+
+        $this->actingAs(User::factory()->create())->get(route('recipes.index'))->assertOk()->assertSee('Raknya kosong');
+    }
+
+    public function test_saved_recipes_can_be_filtered_by_what_is_at_home(): void
+    {
+        $user = User::factory()->create();
+        PantryItem::create(['user_id' => $user->id, 'name' => 'Telur']);
+        PantryItem::create(['user_id' => $user->id, 'name' => 'Tahu', 'expires_at' => now()->subDay()]); // past its date
+        $make = fn (string $title, array $names) => Recipe::factory()->for($user)->create(['title' => $title, 'is_saved' => true, 'source_input' => [], 'ingredients' => array_map(fn ($name) => ['name' => $name], $names)]);
+        $make('Telur Rebus', ['Telur ayam']);
+        $make('Orak-arik Tahu', ['Telur', 'Tahu']);
+
+        $this->actingAs($user)->get(route('recipes.saved'))->assertOk()
+            ->assertSee('2 resep yang ingin kamu masak lagi. Bahan untuk 1 di antaranya sudah ada di dapur.')
+            ->assertSeeInOrder(['Orak-arik Tahu', 'Kurang 1 bahan', 'Telur Rebus', 'Bahan lengkap']);
+
+        $this->actingAs($user)->get(route('recipes.saved', ['ready' => 1]))->assertOk()
+            ->assertSee('Telur Rebus')->assertDontSee('Orak-arik Tahu');
+    }
+
+    public function test_typed_ingredients_count_as_at_home_only_on_the_day_itself(): void
+    {
+        $user = User::factory()->create();
+        $recipe = Recipe::factory()->for($user)->create(['source_input' => ['ingredients' => 'tempe'], 'ingredients' => [['name' => 'Tempe'], ['name' => 'Cabai']]]);
+        $this->assertSame(1, (new \App\Support\ShoppingReceipt($recipe, $user))->haveCount());
+
+        $this->travel(1)->days();
+        $this->assertSame(0, (new \App\Support\ShoppingReceipt($recipe, $user))->haveCount());
+    }
+
+    public function test_dish_drawing_follows_the_title(): void
+    {
+        $vessel = fn (string $title) => \App\Support\FoodArt::dish($title, [])['vessel'];
+
+        foreach (['Oseng Tahu' => 'wajan', 'Tumis Sawi Kuah Gurih' => 'wajan', 'Ayam Telur Kukus' => 'panci', 'Nasi Timur Rice Cooker' => 'panci',
+            'Nasi Goreng Telur' => 'mangkuk', 'Mie Kuah' => 'mangkuk', 'Ikan Bakar' => 'piring', 'Pasukan Buncis' => 'piring'] as $title => $expected) {
+            $this->assertSame($expected, $vessel($title), $title);
+        }
+
+        // Bottles and bags stay in the cupboard
+        $this->assertSame(['ayam', 'telur'], \App\Support\FoodArt::dish('Ayam Kecap', [
+            ['name' => 'Kecap manis', 'amount' => ''], ['name' => 'Dada ayam', 'amount' => ''], ['name' => 'Telur', 'amount' => ''],
+        ])['foods']);
     }
 
     public function test_recipe_can_be_shared_publicly_and_unshared(): void

@@ -59,6 +59,12 @@ class ShoppingReceipt
         return count(array_filter($this->items, fn (array $item) => ! $item['have']));
     }
 
+    /** Can it be cooked without shopping? */
+    public function isComplete(): bool
+    {
+        return $this->items !== [] && $this->toBuyCount() === 0;
+    }
+
     /** What the missing ingredients cost. */
     public function toBuyCost(): int
     {
@@ -80,13 +86,14 @@ class ShoppingReceipt
     }
 
     /**
-     * What the viewer typed to make this recipe. What somebody else typed never counts.
+     * What the viewer typed to make this recipe, on the day itself: later it has been cooked, and only the stock counts.
+     * What somebody else typed never counts.
      *
      * @return list<string>
      */
     private function typedBy(User $viewer, Recipe $recipe): array
     {
-        return $recipe->user_id === $viewer->id && ! $recipe->saved_from_id
+        return $recipe->user_id === $viewer->id && ! $recipe->saved_from_id && $recipe->created_at?->isToday()
             ? self::filled(collect(explode(',', (string) ($recipe->source_input['ingredients'] ?? ''))))
             : [];
     }

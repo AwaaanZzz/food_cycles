@@ -32,6 +32,22 @@ class FoodArt
         'nasi' => 'nasi|lontong|ketupat',
     ];
 
+    /**
+     * What a dish is cooked or served in (resources/views/components/dish/*.blade.php), read from its title.
+     * The first match wins: "Nasi goreng" is a bowl and "Tumis sawi kuah gurih" is a wok.
+     *
+     * @var list<array{string, string}> vessel and the words for it
+     */
+    private const VESSELS = [
+        ['panci', 'rice cooker|magic com'],
+        ['mangkuk', '^(?:nasi|mi|mie|bihun|kwetiau|bubur|lontong|ketupat|ramen|spageti|spaghetti|pasta)'],
+        ['wajan', 'tumis|oseng|orak|cah|capcay|sambal goreng|teriyaki|lada hitam'],
+        ['panci', 'kukus|sup|sop|soto|kuah|rebus|semur|gulai|rendang|opor|sayur|bening|lodeh|kari|rawon|pepes|tim|santan'],
+    ];
+
+    /** For dishes whose title does not say how they are made: fried, grilled, baked. */
+    private const PLATE = 'piring';
+
     /** First words that say too little on their own, so the full name is kept. */
     private const VAGUE = ['daun', 'sayur', 'sayuran', 'sisa', 'kacang', 'bubuk'];
 
@@ -50,6 +66,35 @@ class FoodArt
         }
 
         return [self::FALLBACK, null];
+    }
+
+    /**
+     * The recipe as a dish: what it is served in, and up to three of its ingredients. Bottles and bags stay in the cupboard.
+     *
+     * @param  list<array{name: string, amount: string}>  $ingredients
+     * @return array{vessel: string, foods: list<string>}
+     */
+    public static function dish(string $title, array $ingredients): array
+    {
+        $match = collect(self::VESSELS)->first(fn (array $vessel) => preg_match('/\b(?:' . $vessel[1] . ')\b/u', Str::lower(trim($title))) === 1);
+
+        return [
+            'vessel' => $match[0] ?? self::PLATE,
+            'foods' => collect(self::shelf($ingredients, 20))->pluck('art')->diff(['botol', 'kantong'])->take(3)->values()->all(),
+        ];
+    }
+
+    /**
+     * Ingredients of a recipe in one form; old recipes hold plain names.
+     *
+     * @return list<array{name: string, amount: string}>
+     */
+    public static function items(?array $ingredients): array
+    {
+        return array_values(array_map(fn ($item) => [
+            'name' => trim(is_array($item) ? (string) ($item['name'] ?? '') : (string) $item),
+            'amount' => is_array($item) ? trim((string) ($item['amount'] ?? '')) : '',
+        ], $ingredients ?? []));
     }
 
     /**

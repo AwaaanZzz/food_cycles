@@ -1,6 +1,7 @@
 /* ------------------------------------------------------------------
- | Glass header (every page), its menu and the bottom navigation.
- | Markup: components/glass-header, components/app-header.
+ | Glass header (every page), its menu and the bottom navigation,
+ | and glass controls inside a page (.glass-pill).
+ | Markup: components/glass-header, components/app-header, components/glass-layers.
  | Behaviour: resources/js/glass-bar.js
  ------------------------------------------------------------------ */
 @layer components {
@@ -8,7 +9,8 @@
      | .glass-lens  bends what is behind the rim (Chromium only, via the SVG filter #glass-lens)
      | .glass-frost blurs the middle so the text stays readable
      | .glass-shine draws the lit edges
-     | data-tone    what is behind it: "dark" = light text, "light" = dark text, "theme" = follows light or dark mode */
+     | data-tone    what is behind it: "dark" = light text, "light" = dark text, "theme" = follows light or dark mode,
+     |              "busy" = pictures and cards; as "theme", with more frost in dark mode */
     .glass-float {
         position: relative;
         z-index: 40;
@@ -51,7 +53,7 @@
         backdrop-filter: blur(2px);
     }
     .has-lens .glass-lens {
-        backdrop-filter: url(#glass-lens);
+        backdrop-filter: var(--lens, url(#glass-lens));
     }
     .glass-frost {
         --fade-y: linear-gradient(transparent 3px, #000 17px, #000 calc(100% - 17px), transparent calc(100% - 3px));
@@ -94,7 +96,7 @@
         @apply ml-1 grid size-[46px] shrink-0 place-items-center rounded-full bg-cream font-bold text-ink uppercase focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sun;
     }
     .glass-bar[data-tone='light'],
-    html:not(.dark) .glass-bar[data-tone='theme'] {
+    html:not(.dark) .glass-bar:is([data-tone='theme'], [data-tone='busy']) {
         color: var(--color-ink);
 
         .glass-frost {
@@ -118,11 +120,63 @@
             box-shadow: none;
         }
     }
+    .dark [data-tone='busy'] .glass-frost {
+        background: rgb(14 28 54 / 0.66);
+    }
     @media (min-width: 40rem) {
         .glass-bar {
             height: 64px;
             padding: 0 8px 0 22px;
         }
+    }
+
+    /* ---------- Glass controls inside a page ----------
+     | A capsule of 52px (search, filters, a link) with <x-glass-layers> as its first child, made for the blue pages. */
+    .glass-pill {
+        position: relative;
+        isolation: isolate;
+        height: 52px;
+        border-radius: 26px;
+        color: #fff;
+        box-shadow: 0 12px 28px -12px rgb(6 24 62 / 0.55), 0 1px 3px rgb(6 24 62 / 0.18);
+        transition: color 0.22s;
+
+        > :is(.glass-lens, .glass-frost, .glass-shine) {
+            z-index: -1;
+            border-radius: inherit;
+        }
+        > .glass-frost {
+            --fade-y: linear-gradient(transparent 3px, #000 15px, #000 calc(100% - 15px), transparent calc(100% - 3px));
+            --fade-x: linear-gradient(90deg, transparent 3px, #000 20px, #000 calc(100% - 20px), transparent calc(100% - 3px));
+            background: rgb(255 255 255 / 0.12);
+        }
+        > .glass-shine {
+            background: linear-gradient(rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.05) 45%, rgb(255 255 255 / 0.13));
+        }
+    }
+    .glass-link {
+        @apply inline-flex cursor-pointer items-center px-6 text-base font-bold;
+    }
+    .glass-link:hover > .glass-frost {
+        background: rgb(255 255 255 / 0.24);
+    }
+    /* Links side by side in one capsule; they scroll sideways when there is no room */
+    .glass-segments {
+        display: flex;
+        height: 100%;
+        padding: 5px;
+        gap: 2px;
+        overflow-x: auto;
+        border-radius: inherit;
+        scrollbar-width: none;
+    }
+    .glass-segments a {
+        @apply inline-flex shrink-0 items-center rounded-full px-4 text-[15px] font-semibold whitespace-nowrap transition-colors hover:bg-white/15;
+        height: 42px;
+    }
+    .glass-segments a[aria-current] {
+        background: rgb(255 255 255 / 0.27);
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.65), inset 0 -1px 0 rgb(255 255 255 / 0.25), 0 2px 6px -2px rgb(6 24 62 / 0.4);
     }
 
     @media (prefers-reduced-transparency: reduce) {
@@ -136,7 +190,7 @@
             mask: none;
         }
         .glass-bar[data-tone='light'] .glass-frost,
-        html:not(.dark) .glass-bar[data-tone='theme'] .glass-frost {
+        html:not(.dark) .glass-bar:is([data-tone='theme'], [data-tone='busy']) .glass-frost {
             background: #fff !important;
         }
         .glass-dock {
@@ -206,6 +260,7 @@
 
     @media (prefers-reduced-motion: reduce) {
         .glass-bar,
+        .glass-pill,
         .glass-frost {
             transition: none;
         }

@@ -1,0 +1,403 @@
+/* ------------------------------------------------------------------
+ | Riwayat and Tersimpan (inside .kitchen): recipe cards on glass shelves in the blue fridge,
+ | under a glass bar with the search field and the filters.
+ | Two cards per shelf on phones, three from 48rem, four from 70rem.
+ ------------------------------------------------------------------ */
+@layer components {
+    .history {
+        min-height: 760px;
+        padding: 104px 0 48px;
+        background: var(--color-brand-700);
+        color: #fff;
+    }
+    .history-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 22px 40px;
+
+        > .btn-sun {
+            width: 100%;
+            height: 52px;
+        }
+    }
+
+    /* ---------- Search and filters ---------- */
+    .history-tools {
+        display: grid;
+        margin-top: 22px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+    .history-search {
+        display: block;
+
+        > svg {
+            position: absolute;
+            top: 15px;
+            left: 18px;
+            pointer-events: none;
+        }
+        > input[type='search'] {
+            width: 100%;
+            height: 52px;
+            padding: 0 18px 0 51px;
+            border-radius: inherit;
+            background: none;
+            font-size: 17px;
+            font-weight: 500;
+            outline: none;
+        }
+        > input::placeholder {
+            color: inherit;
+            opacity: 0.88;
+        }
+        > input::-webkit-search-cancel-button {
+            cursor: pointer;
+            filter: grayscale(1) brightness(3);
+        }
+    }
+    .history-search:focus-within {
+        outline: 3px solid var(--color-sun);
+        outline-offset: 2px;
+    }
+    .kitchen .history-search > input:focus-visible {
+        outline: none;
+    }
+    .history-filters {
+        min-width: 0;
+    }
+
+    /* ---------- Shelves ---------- */
+    .dish-shelf {
+        --pic: 104px;
+        --per-shelf: 2;
+        position: relative;
+        display: grid;
+        padding-bottom: 34px;
+        isolation: isolate;
+        grid-template-columns: repeat(var(--per-shelf), minmax(0, 1fr));
+        gap: 62px 12px;
+    }
+    .dish-slot {
+        position: relative;
+        display: flex;
+    }
+    /* The glass board under a row, drawn by the first card on it */
+    .dish-slot::before,
+    .history-empty::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        top: 100%;
+        left: -100vw;
+        display: none;
+        width: 300vw;
+        height: 34px;
+        border-top: 3px solid rgb(255 255 255 / 0.92);
+        border-bottom: 1.5px solid rgb(255 255 255 / 0.5);
+        background: linear-gradient(rgb(214 230 248 / 0.6), rgb(198 220 244 / 0.24) 55%, rgb(198 220 244 / 0.42));
+    }
+    .dark .dish-slot::before,
+    .dark .history-empty::before {
+        border-top-color: rgb(160 194 240 / 0.8);
+        border-bottom-color: rgb(160 194 240 / 0.35);
+        background: linear-gradient(rgb(120 160 220 / 0.34), rgb(120 160 220 / 0.1) 55%, rgb(120 160 220 / 0.2));
+    }
+    .dish-card {
+        position: relative;
+        display: flex;
+        min-width: 0;
+        flex: 1;
+        flex-direction: column;
+        border-radius: 8px 8px 0 0;
+        background: var(--paper);
+        color: var(--text);
+        transition: transform 0.16s ease-out;
+        -webkit-box-reflect: below 3px linear-gradient(transparent calc(100% - 15px), rgb(0 0 0 / 0.34)); /* mirrored in the glass; not in Firefox */
+    }
+    .dish-card:hover {
+        transform: translateY(-5px);
+    }
+
+    /* ---------- Picture: a photo, or the dish drawn in what it is cooked in ---------- */
+    .dish-pic {
+        display: flex;
+        height: var(--pic);
+        padding-left: 3px;
+        flex: none;
+        align-items: flex-end;
+        border-radius: 8px 8px 0 0;
+        background: #bfd9f7;
+
+        &.is-wajan {
+            background: #ffc44d;
+        }
+        &.is-mangkuk {
+            background: #bce0b2;
+        }
+        &.is-piring {
+            background: #ffc0ab;
+        }
+        &:has(> img) {
+            padding: 0;
+        }
+        > img {
+            width: 100%;
+            height: 100%;
+            border-radius: inherit;
+            object-fit: cover;
+        }
+    }
+    .dish {
+        position: relative;
+        width: 91%;
+        margin-bottom: -2px;
+    }
+    /* A food container, when none of the ingredients has a drawing */
+    .dish-box {
+        width: 60%;
+        max-width: 132px;
+        margin: 0 auto -2px;
+    }
+    .dish-vessel {
+        position: relative;
+        display: block;
+        width: 86%;
+        margin-inline: auto;
+    }
+    /* The ingredients stand behind the rim, which is at another height per vessel */
+    .dish-foods {
+        position: absolute;
+        right: 17%;
+        bottom: 73%;
+        left: 17%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+
+        .is-wajan & {
+            right: 25%;
+            left: 12%;
+        }
+        .is-mangkuk & {
+            bottom: 78%;
+        }
+        .is-piring & {
+            bottom: 47%;
+        }
+        > span {
+            width: 41%;
+            min-width: 0;
+            margin-inline: -3.5%;
+        }
+    }
+
+    .dish-heart {
+        position: absolute;
+        top: 1px;
+        right: 1px;
+
+        > button {
+            display: grid;
+            width: 44px;
+            height: 44px;
+            cursor: pointer;
+            place-items: center;
+            border-radius: 22px;
+            color: var(--color-ink);
+            box-shadow: none;
+        }
+        > button:active {
+            transform: scale(0.92);
+        }
+        > button > :is(.glass-lens, .glass-frost, .glass-shine) {
+            inset: 4px;
+        }
+        > button > .glass-frost {
+            background: rgb(255 255 255 / 0.42);
+            backdrop-filter: blur(3px) saturate(1.2);
+            mask: none;
+        }
+        > button:hover > .glass-frost {
+            background: rgb(255 255 255 / 0.66);
+        }
+        > button[aria-pressed='true'] {
+            color: #d23c0c;
+        }
+        > button[aria-pressed='true'] > .glass-frost {
+            background: rgb(255 255 255 / 0.86);
+        }
+    }
+
+    /* ---------- Text: the same three lines on every card ---------- */
+    .dish-text {
+        display: flex;
+        padding: 11px 10px 12px 11px;
+        flex: 1;
+        flex-direction: column;
+        border-top: 4px solid var(--color-ink);
+    }
+    .dark .dish-text {
+        border-top-color: var(--color-night);
+    }
+    .dish-name {
+        @apply line-clamp-3 font-display underline-offset-3 decoration-2;
+        font-size: 18px;
+        line-height: 1.14;
+        overflow-wrap: anywhere;
+    }
+    .dish-card:hover .dish-name a {
+        text-decoration-line: underline;
+    }
+    .dish-line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px;
+        font-size: 14.5px;
+        line-height: 1.35;
+        white-space: nowrap;
+
+        > .font-bold {
+            font-size: 16px;
+        }
+        &.is-last {
+            min-height: 1.35em;
+            margin-top: 5px;
+            align-items: center;
+            font-size: 14px;
+        }
+    }
+    .dish-soft {
+        overflow: hidden;
+        color: var(--soft);
+        text-overflow: ellipsis;
+    }
+    .dish-ready,
+    .dish-star {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-weight: 700;
+    }
+    .dish-ready {
+        color: var(--good);
+    }
+
+    .history-empty {
+        position: relative;
+        display: flex;
+        margin-top: 56px;
+        padding-bottom: 30px;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 14px 44px;
+        isolation: isolate;
+
+        > img {
+            width: 150px;
+            margin-bottom: -14px;
+        }
+    }
+    .history-empty::before {
+        top: auto;
+        bottom: 0;
+        display: block;
+    }
+
+    @media (max-width: 23rem) {
+        .dish-line {
+            flex-wrap: wrap;
+        }
+    }
+    @media (max-width: 47.99rem) {
+        .dish-slot:nth-child(2n + 1)::before {
+            display: block;
+        }
+    }
+    @media (min-width: 48rem) {
+        .history {
+            padding: 132px 0 64px;
+        }
+        .history-top > .btn-sun {
+            width: auto;
+        }
+        .history-tools {
+            display: flex;
+            margin-top: 32px;
+        }
+        .history-search {
+            min-width: 180px;
+            flex: 0 1 400px;
+        }
+        .dish-shelf {
+            --pic: 142px;
+            --per-shelf: 3;
+            padding-top: 4px;
+            gap: 66px 20px;
+        }
+        .dish-pic {
+            padding-left: 0;
+            justify-content: center;
+        }
+        .dish {
+            width: min(94%, 248px);
+        }
+        .dish-heart {
+            top: 9px;
+            right: 9px;
+
+            > button {
+                box-shadow: 0 5px 12px -5px rgb(6 24 62 / 0.5);
+            }
+            > button > :is(.glass-lens, .glass-frost, .glass-shine) {
+                inset: 0;
+            }
+        }
+        .dish-text {
+            padding: 14px 16px 15px;
+        }
+        .dish-name {
+            @apply line-clamp-2;
+            min-height: 2.28em;
+            font-size: 20px;
+        }
+        .dish-line {
+            gap: 8px;
+            font-size: 16px;
+
+            > .font-bold {
+                font-size: 17px;
+            }
+            &.is-last {
+                font-size: 15px;
+            }
+        }
+        .history-empty > img {
+            width: 190px;
+        }
+    }
+    @media (min-width: 48rem) and (max-width: 69.99rem) {
+        .dish-slot:nth-child(3n + 1)::before {
+            display: block;
+        }
+    }
+    @media (min-width: 70rem) {
+        .dish-shelf {
+            --per-shelf: 4;
+        }
+        .dish-slot:nth-child(4n + 1)::before {
+            display: block;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .dish-card {
+            transition: none;
+        }
+        .dish-card:hover {
+            transform: none;
+        }
+    }
+}

@@ -1,6 +1,6 @@
-@props(['recipe', 'showSave' => true, 'savedMode' => false])
+@props(['recipe', 'showSave' => true])
 
-{{-- Recipe summary card used by Riwayat, Tersimpan, dashboard and profile --}}
+{{-- Recipe summary card used by the profile page --}}
 <article class="card group flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-raised hover:border-brand-200 dark:hover:border-brand-800">
     <a href="{{ route('recipes.show', $recipe->id) }}" class="flex flex-1 flex-col focus-visible:outline-none">
         @if($recipe->image_path)
@@ -38,7 +38,7 @@
                 <button type="submit" class="inline-flex items-center gap-1.5 text-xs font-semibold transition cursor-pointer
                     {{ $recipe->is_saved ? 'text-tomato-600 hover:text-tomato-700 dark:text-tomato-400' : 'text-slate-500 hover:text-tomato-600 dark:text-slate-400' }}">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="{{ $recipe->is_saved ? 'currentColor' : 'none' }}" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-                    {{ $recipe->is_saved ? ($savedMode ? 'Hapus dari favorit' : 'Tersimpan') : 'Simpan' }}
+                    {{ $recipe->is_saved ? 'Tersimpan' : 'Simpan' }}
                 </button>
             </form>
             @if($recipe->rating)

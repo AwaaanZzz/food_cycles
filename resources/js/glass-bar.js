@@ -1,6 +1,10 @@
 // Glass header: picks light or dark text from whatever scrolls behind it.
-// Sections announce their backdrop with data-ground="dark" | "light" | "theme"
-// ("theme" = light in light mode, dark in dark mode; also used where nothing is announced).
+// Sections announce their backdrop with data-ground="dark" | "light" | "theme" | "busy"
+// ("theme" = light in light mode, dark in dark mode; also used where nothing is announced.
+// "busy" = the same over pictures and cards, see glass.css).
+
+// Only Chromium can bend the backdrop with an SVG filter; other browsers get plain frosted glass
+export const bendsGlass = () => !!navigator.userAgentData?.brands.some(({ brand }) => brand === 'Chromium');
 
 export default (maps, tone = 'dark') => ({
     tone,
@@ -9,8 +13,7 @@ export default (maps, tone = 'dark') => ({
     frame: 0,
 
     init() {
-        // Only Chromium can bend the backdrop with an SVG filter; other browsers get plain frosted glass
-        this.lens = !!navigator.userAgentData?.brands.some(({ brand }) => brand === 'Chromium');
+        this.lens = bendsGlass();
 
         this.queue = () => {
             this.frame ||= requestAnimationFrame(() => {

@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Recipe;
+use App\Models\User;
 use App\Services\CommunityRecommender;
+use App\Support\CookingHistory;
 use App\Support\PantryShelf;
 use App\Support\ShoppingReceipt;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -154,34 +157,62 @@ class RecipeController extends Controller
     }
 
     /**
-     * Shared listing with type filter, search and pagination.
+     * Shared listing with type filter, search and pagination: $mode is 'all' (Riwayat) or 'saved' (Tersimpan).
+     * Tersimpan can also be narrowed to the recipes whose ingredients are all at home.
      */
     protected function listRecipes(Request $request, string $mode): View
     {
-        $query = Recipe::where('user_id', Auth::id());
+        $user = Auth::user();
+        $saved = $mode === 'saved';
+        $perPage = 12; // three shelves of four
 
-        if ($mode === 'saved') {
-            $query->where('is_saved', true);
+        $type = in_array($request->type, ['fcai', 'fcbb', 'fbpb'], true) ? $request->type : null;
+        $ready = $saved && $request->boolean('ready');
+        $search = trim((string) $request->q);
+
+        $query = Recipe::where('user_id', $user->id)
+            ->when($saved, fn ($query) => $query->where('is_saved', true))
+            ->when($type, fn ($query) => $query->where('type', $type))
+            ->when($search !== '', fn ($query) => $query->where(
+                fn ($query) => $query->whereAny(['title', 'description', 'ingredients'], 'like', '%' . $search . '%')
+            ))
+            ->latest()->latest('id');
+
+        // What is at home decides "Bahan lengkap", so that filter needs every recipe before it can cut pages
+        $stock = ShoppingReceipt::usableStock($user);
+        $withReceipt = fn (Recipe $recipe) => $recipe->receipt = new ShoppingReceipt($recipe, $user, $stock);
+
+        if ($ready) {
+            $complete = $query->get()->each($withReceipt)->filter(fn (Recipe $recipe) => $recipe->receipt->isComplete());
+            $page = LengthAwarePaginator::resolveCurrentPage();
+            $recipes = new LengthAwarePaginator($complete->forPage($page, $perPage)->values(), $complete->count(), $perPage, $page, ['path' => $request->url()]);
+        } else {
+            $recipes = $query->paginate($perPage);
+            $recipes->getCollection()->each($withReceipt);
         }
 
-        // Filter by feature type
-        if ($request->filled('type') && in_array($request->type, ['fcai', 'fcbb', 'fbpb'])) {
-            $query->where('type', $request->type);
-        }
+        return view('recipes.index', [
+            'recipes' => $recipes->withQueryString(),
+            'saved' => $saved,
+            'summary' => $saved ? $this->savedSummary($user, $stock) : CookingHistory::summary($user),
+            'type' => $type,
+            'ready' => $ready,
+            'search' => $search,
+        ]);
+    }
 
-        // Search in title, description, or ingredients
-        if ($request->filled('q')) {
-            $search = '%' . $request->q . '%';
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', $search)
-                  ->orWhere('description', 'like', $search)
-                  ->orWhere('ingredients', 'like', $search);
-            });
-        }
+    /** "5 resep yang ingin kamu masak lagi. Bahan untuk 3 di antaranya sudah ada di dapur." */
+    protected function savedSummary(User $user, array $stock): string
+    {
+        $saved = Recipe::where('user_id', $user->id)->where('is_saved', true)->get();
+        $complete = $saved->filter(fn (Recipe $recipe) => (new ShoppingReceipt($recipe, $user, $stock))->isComplete())->count();
 
-        $recipes = $query->latest()->paginate(9)->withQueryString();
-
-        return view('recipes.index', compact('recipes', 'mode'));
+        return match (true) {
+            $saved->isEmpty() => 'Ketuk hati di resep mana pun, lalu resepnya pindah ke rak ini.',
+            $complete === 0 => $saved->count() . ' resep yang ingin kamu masak lagi.',
+            $complete === $saved->count() => $saved->count() . ' resep yang ingin kamu masak lagi. Semua bahannya sudah ada di dapur.',
+            default => $saved->count() . ' resep yang ingin kamu masak lagi. Bahan untuk ' . $complete . ' di antaranya sudah ada di dapur.',
+        };
     }
 
     /**
