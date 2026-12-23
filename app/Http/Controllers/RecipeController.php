@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Recipe;
 use App\Services\CommunityRecommender;
 use App\Support\PantryShelf;
+use App\Support\ShoppingReceipt;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,7 +63,7 @@ class RecipeController extends Controller
             ->where('user_id', Auth::id())
             ->firstOrFail();
 
-        return view('recipes.show', ['recipe' => $recipe, 'public' => false]);
+        return view('recipes.show', ['recipe' => $recipe, 'public' => false, 'receipt' => new ShoppingReceipt($recipe, Auth::user())]);
     }
 
     /**
@@ -118,7 +119,7 @@ class RecipeController extends Controller
     {
         $recipe = Recipe::where('share_token', $token)->firstOrFail();
 
-        return view('recipes.show', ['recipe' => $recipe, 'public' => true]);
+        return view('recipes.show', ['recipe' => $recipe, 'public' => true, 'receipt' => new ShoppingReceipt($recipe, Auth::user())]);
     }
 
     /**

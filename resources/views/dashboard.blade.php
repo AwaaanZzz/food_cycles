@@ -24,7 +24,7 @@
     $dashed = 'border-t-2 border-dashed border-[#9db1cc]';
 @endphp
 <x-community.script />
-<div class="home text-[17px]/[1.6]"
+<div class="kitchen text-[17px]/[1.6]"
      x-data="recipeForms(@js([
         'stock' => $shelf->suggestions(),
         'soon' => $shelf->soonNames(),
@@ -126,7 +126,7 @@
                         <fieldset class="min-w-0">
                             <div class="flex items-baseline justify-between">
                                 <legend class="cook-label float-left">Alat masak</legend>
-                                <button type="button" class="home-link" @click="$refs.tools.querySelectorAll('input').forEach((box) => box.checked = true)">Pilih semua</button>
+                                <button type="button" class="kitchen-link" @click="$refs.tools.querySelectorAll('input').forEach((box) => box.checked = true)">Pilih semua</button>
                             </div>
                             <div class="cook-options is-three" x-ref="tools">
                                 @foreach($tools as $value => $label)
@@ -214,7 +214,7 @@
                                 <input type="file" name="photo" x-ref="photo" required accept="image/jpeg,image/png,image/webp" aria-label="Foto makanan"
                                        class="absolute inset-0 size-full cursor-pointer opacity-0" @change="showPhoto($el)">
                             </div>
-                            <button type="button" class="home-link min-h-11 self-start" x-show="preview" x-cloak @click="dropPhoto()">Hapus foto ini</button>
+                            <button type="button" class="kitchen-link min-h-11 self-start" x-show="preview" x-cloak @click="dropPhoto()">Hapus foto ini</button>
                             @error('photo')<p class="cook-error">{{ $message }}</p>@enderror
                         </div>
 
@@ -263,7 +263,7 @@
 
                 <div class="text-base/normal">
                     <p><span class="font-bold">Pola makanmu:</span> {{ \Illuminate\Support\Str::lower(implode(', ', $user->dietary_preferences ?: ['umum'])) }}</p>
-                    <button type="button" class="home-link min-h-11 text-base!" @click="$store.app.showPrefsModal = true">Ubah preferensi</button>
+                    <button type="button" class="kitchen-link min-h-11 text-base!" @click="$store.app.showPrefsModal = true">Ubah preferensi</button>
                 </div>
             </aside>
 
@@ -271,7 +271,7 @@
             <section class="nav:pt-[52px]" aria-labelledby="community-title">
                 <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2.5">
                     <h2 id="community-title" class="font-display text-[clamp(32px,3.2vw,42px)]/[1.05]">Resep dari komunitas</h2>
-                    <a href="{{ route('community.index') }}" :href="'{{ route('community.index') }}' + (feed === 'for_you' ? '' : '?feed=' + feed)" class="home-link text-base/[44px]!">Lihat semua</a>
+                    <a href="{{ route('community.index') }}" :href="'{{ route('community.index') }}' + (feed === 'for_you' ? '' : '?feed=' + feed)" class="kitchen-link text-base/[44px]!">Lihat semua</a>
                 </div>
                 <div role="tablist" aria-label="Urutan resep" class="mt-3.5 mb-6 flex flex-wrap gap-2">
                     @foreach($feedLabels as $key => $label)

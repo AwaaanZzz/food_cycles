@@ -193,7 +193,7 @@ class FoodCycleTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Resep Uji Coba FoodCycle');
         $response->assertSee('Rp 15.000');
-        $response->assertSee('Langkah memasak');
+        $response->assertSee('Cara memasak')->assertSee('Langkah 1 memasak.')->assertSee('Lain-lain');
     }
 
     public function test_user_can_toggle_save_recipe(): void
@@ -613,7 +613,7 @@ class FoodCycleTest extends TestCase
         $this->assertSame(4, (int) $recipe->rating);
         $this->assertSame('Kurangi garam', $recipe->user_notes);
 
-        $this->actingAs($user)->get(route('recipes.show', $recipe->id))->assertSee('Kurangi garam')->assertSee('Daftar belanja');
+        $this->actingAs($user)->get(route('recipes.show', $recipe->id))->assertSee('Kurangi garam')->assertSee('Kirim ke WhatsApp');
 
         // Notes stay private on the public share page
         $recipe->update(['share_token' => \Illuminate\Support\Str::random(32)]);
@@ -679,6 +679,61 @@ class FoodCycleTest extends TestCase
             $this->assertSame($art, \App\Support\FoodArt::for($name), $name);
             $this->assertFileExists(resource_path("views/components/food/{$art}.blade.php"));
         }
+
+        $shelf = \App\Support\FoodArt::shelf(array_map(fn ($name) => ['name' => $name, 'amount' => ''], [
+            'Kecap manis', 'Daging Ayam (bagian dada/fillet)', 'Bawang merah', 'Bawang putih', 'Daun bawang', 'Buah naga',
+        ]), 3);
+        $this->assertSame(['Ayam', 'Bawang', 'Daun bawang'], array_column($shelf, 'name'));
+    }
+
+    public function test_ingredients_are_matched_by_what_they_are(): void
+    {
+        $has = \App\Support\IngredientMatcher::has(...);
+
+        $this->assertTrue($has('Daging Ayam (bagian dada/fillet)', ['ayam']));
+        $this->assertTrue($has('Tahu Putih', ['2 buah tahu']));
+        $this->assertTrue($has('Cabai Merah Keriting', ['Cabe']));
+        $this->assertTrue($has('Minyak', ['Minyak goreng']));
+        $this->assertTrue($has('Kecap Manis, Garam, dan Minyak', ['garam', 'kecap', 'minyak goreng']));
+        $this->assertTrue($has('Ayam atau tahu', ['tahu']));
+
+        $this->assertFalse($has('Telur Ayam', ['ayam'])); // an egg is not chicken
+        $this->assertFalse($has('Daging Sapi', ['daging ayam']));
+        $this->assertFalse($has('Bawang Putih', ['Bawang merah']));
+        $this->assertFalse($has('Kecap Manis, Garam, dan Minyak', ['kecap manis']));
+        $this->assertFalse($has('Tempe', []));
+    }
+
+    public function test_receipt_ticks_what_the_viewer_has_at_home(): void
+    {
+        $owner = User::factory()->create();
+        $owner->pantryItems()->create(['name' => 'Bawang merah', 'expires_at' => today()->addWeek()]);
+        $owner->pantryItems()->create(['name' => 'Tahu', 'expires_at' => today()->subDay()]); // past its date: not counted
+        $recipe = Recipe::factory()->for($owner)->create([
+            'type' => 'fcai', 'is_community' => true, 'estimated_cost' => 20000,
+            'source_input' => ['ingredients' => 'tempe, telur', 'is_ai_generated' => true],
+            'ingredients' => [
+                ['name' => 'Tempe', 'amount' => '1 papan', 'estimated_price' => 5000],
+                ['name' => 'Tahu Putih', 'amount' => '2 buah', 'estimated_price' => 4000],
+                ['name' => 'Bawang Merah', 'amount' => '4 siung', 'estimated_price' => 2000],
+                ['name' => 'Cabai', 'amount' => '3 buah', 'estimated_price' => 6000],
+            ],
+        ]);
+
+        $receipt = new \App\Support\ShoppingReceipt($recipe, $owner);
+        $this->assertSame([true, false, true, false], array_column($receipt->items, 'have'));
+        $this->assertSame(20000, $receipt->total);
+        $this->assertSame(3000, $receipt->other);
+        $this->assertSame(13000, $receipt->toBuyCost());
+
+        // Another user and a guest never see what the owner typed or keeps at home
+        foreach ([User::factory()->create(), null] as $viewer) {
+            $this->assertSame([], array_filter(array_column((new \App\Support\ShoppingReceipt($recipe, $viewer))->items, 'have')));
+        }
+
+        $this->actingAs($owner)->get(route('recipes.show', $recipe->id))->assertOk()->assertSee('Beli 2 bahan')->assertSee('Rp 13.000');
+        $this->actingAs(User::factory()->create())->get(route('community.show', $recipe->id))->assertOk()
+            ->assertSee('Beli 4 bahan')->assertDontSee('Catatan pribadi')->assertDontSee('Hapus resep');
     }
 
     public function test_dashboard_greets_in_indonesian_time(): void

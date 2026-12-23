@@ -32,17 +32,52 @@ class FoodArt
         'nasi' => 'nasi|lontong|ketupat',
     ];
 
+    /** First words that say too little on their own, so the full name is kept. */
+    private const VAGUE = ['daun', 'sayur', 'sayuran', 'sisa', 'kacang', 'bubuk'];
+
     public static function for(string $name): string
     {
-        $name = Str::lower($name);
+        return self::recognise($name)[0];
+    }
 
+    /** @return array{string, ?string} the drawing, and the word that decided it */
+    private static function recognise(string $name): array
+    {
         foreach (self::WORDS as $art => $words) {
-            if (preg_match('/\b(?:' . $words . ')\b/u', $name)) {
-                return $art;
+            if (preg_match('/\b(?:' . $words . ')\b/u', Str::lower($name), $match)) {
+                return [$art, $match[0]];
             }
         }
 
-        return self::FALLBACK;
+        return [self::FALLBACK, null];
+    }
+
+    /**
+     * Ingredients with a drawing of their own, for the shelf on the recipe page. Bottles and bags only fill free places.
+     * Names are short enough for a shelf tag: "Daging ayam (dada)" becomes "Ayam".
+     *
+     * @param  list<array{name: string, amount: string}>  $ingredients
+     * @return list<array{art: string, name: string, amount: string}>
+     */
+    public static function shelf(array $ingredients, int $limit): array
+    {
+        return collect($ingredients)
+            ->map(function (array $item) {
+                $name = trim(preg_replace('/\([^)]*\)|,.*$/u', '', $item['name'])) ?: $item['name'];
+                [$art, $word] = self::recognise($name);
+
+                return [
+                    'art' => $art,
+                    'name' => $word === null || in_array($word, self::VAGUE, true) ? $name : Str::ucfirst($word),
+                    'amount' => $item['amount'],
+                ];
+            })
+            ->reject(fn (array $item) => $item['art'] === self::FALLBACK)
+            ->unique('art')
+            ->sortBy(fn (array $item) => in_array($item['art'], ['botol', 'kantong'], true))
+            ->take($limit)
+            ->values()
+            ->all();
     }
 
     /**

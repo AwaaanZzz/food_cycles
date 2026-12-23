@@ -1,0 +1,45 @@
+/* ------------------------------------------------------------------
+ | Shared by the redesigned pages after login (home.css, recipe.css):
+ | surface colours for light and dark mode, focus rings, text links.
+ ------------------------------------------------------------------ */
+@layer components {
+    .kitchen {
+        --lip: var(--color-shelf);
+        --lip-edge: #f3f9ff;
+        --paper: #fff;
+        --field: #fff;
+        --text: var(--color-ink);
+        --soft: var(--color-ink-soft);
+        --rim: #7c90b0;
+        --dash: #b9cbe0;
+        --pick: var(--color-ice);
+        --link: var(--color-brand-700);
+        --alert: #c0320a;
+        --good: #1d6f35;
+        overflow-x: clip;
+        color: var(--text);
+    }
+    .dark .kitchen {
+        --lip: var(--color-night-shelf);
+        --lip-edge: #6f95cc;
+        --paper: #13274b;
+        --field: var(--color-night);
+        --text: #f3f7fd;
+        --soft: #b4c5de;
+        --rim: #6b84ab;
+        --dash: #3a5482;
+        --pick: #23427a;
+        --link: #a9cbff;
+        --alert: #ff9b7a;
+        --good: #8fdba4;
+    }
+    .kitchen :focus-visible {
+        outline: 3px solid var(--color-sun);
+        outline-offset: 2px;
+    }
+
+    .kitchen-link {
+        @apply cursor-pointer text-[15px] font-semibold underline-offset-4 hover:underline;
+        color: var(--link);
+    }
+}

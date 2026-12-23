@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Recipe;
 use App\Services\CommunityRecommender;
+use App\Support\ShoppingReceipt;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -66,6 +67,7 @@ class CommunityController extends Controller
             'public' => true,
             'community' => true,
             'savedCopyId' => $savedCopyId,
+            'receipt' => new ShoppingReceipt($recipe, Auth::user()),
         ]);
     }
 

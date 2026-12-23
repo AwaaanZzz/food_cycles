@@ -3,10 +3,12 @@ import Alpine from 'alpinejs';
 import fridgeDemo from './fridge-demo';
 import glassBar from './glass-bar';
 import recipeForms from './recipe-forms';
+import recipePage from './recipe-page';
 
 Alpine.data('glassBar', glassBar); // header
 Alpine.data('fridgeDemo', fridgeDemo); // landing page
 Alpine.data('recipeForms', recipeForms); // dashboard
+Alpine.data('recipePage', recipePage); // one recipe
 
 // Global Alpine Store for FoodCycle App State
 Alpine.store('app', {
