@@ -20,6 +20,7 @@
         'title' => $plan?->title,
         'day' => $open,
         'items' => $week?->shopping ?? [],
+        'foods' => array_map(fn (array $day) => array_column($day['ingredients'], 'art'), $week?->days ?? []),
         'saveUrl' => $plan ? route('meal-plans.shop', $plan->id) : null,
         'budget' => (int) old('budget', 150000),
         'servings' => max(1, min(10, (int) old('servings', 2))),
@@ -70,7 +71,7 @@
                     @if($week)
                         @foreach($week->days as $i => $day)
                             @php $have = count(array_filter($day['ingredients'], fn ($item) => $item['have'])); @endphp
-                            <article class="week-day" x-show="day === {{ $i }} && !busy" @if($i !== $open) x-cloak @endif>
+                            <article class="week-day" x-show="day === {{ $i }} && !busy && !cooking" @if($i !== $open) x-cloak @endif>
                                 <div class="week-pic {{ $day['dish']['foods'] ? 'is-' . $day['dish']['vessel'] : '' }}" aria-hidden="true">
                                     @if($day['dish']['foods'])<x-dish-art :dish="$day['dish']" />@else<span class="week-box"><x-food.wadah /></span>@endif
                                 </div>
@@ -86,12 +87,12 @@
                                             @endforeach
                                         </ul>
                                     @endif
-                                    <form method="POST" action="{{ route('assistant.fcai') }}" class="week-go" @submit="cooking = true">
+                                    <form method="POST" action="{{ route('assistant.fcai') }}" class="week-go" @submit="cook($event)">
                                         @csrf
                                         <input type="hidden" name="ingredients" value="{{ \Illuminate\Support\Str::limit(implode(', ', array_column($day['ingredients'], 'name')) ?: $day['menu'], 490, '') }}">
                                         <input type="hidden" name="notes" value="{{ \Illuminate\Support\Str::limit('Buat resep lengkap untuk menu: ' . $day['menu'], 290) }}">
                                         <input type="hidden" name="servings" value="{{ $plan->servings }}">
-                                        <button type="submit" class="btn-sun h-14 px-7!" :disabled="cooking" x-text="cooking ? 'Sedang diracik' : 'Buat resepnya'">Buat resepnya</button>
+                                        <button type="submit" class="btn-sun h-14 px-7!" >Buat resepnya</button>
                                         @if($day['cost'])<span class="text-base text-[var(--soft)]">sekitar <b class="text-[var(--text)]">{{ $rupiah($day['cost']) }}</b></span>@endif
                                     </form>
                                 </div>
@@ -101,11 +102,7 @@
                         <x-week.form :stock="$stock" class="week-text" x-show="!busy" />
                     @endif
 
-                    <div class="cook-busy week-text" x-show="busy" x-cloak role="status">
-                        <div class="cook-pot"><x-dish.panci /></div>
-                        <p class="mt-5 font-display text-[30px]/[1.1]">Sedang disusun</p>
-                        <p class="mt-1.5 text-base text-[var(--soft)]" x-text="waiting"></p>
-                    </div>
+                    <x-cook-busy class="week-text" x-ref="cooking" x-show="busy || cooking" x-cloak title-text="cooking ? 'Sedang diracik' : 'Sedang disusun'"><span x-text="waiting"></span></x-cook-busy>
                 </section>
             </div>
         </div>

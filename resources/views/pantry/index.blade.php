@@ -94,7 +94,7 @@
 
             <!-- The worktop -->
             <div class="scene-top">
-                <div class="stove" @if($soon->isNotEmpty()) data-lit @endif :data-lit="picked.length > 0" :class="busy && 'is-busy'">
+                <div class="stove" @if($soon->isNotEmpty()) data-lit @endif :data-lit="picked.length > 0">
                     <svg class="stove-steam" viewBox="0 0 74 44" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M12 40c-9-10 8-16 0-30M37 36c-9-10 8-18 0-32M62 40c-9-10 8-16 0-30"/></svg>
                     <x-kitchen.pot :arts="$arts" :shown="$shown" />
                     <x-kitchen.hob />
@@ -193,6 +193,7 @@
         </form>
     </div>
 
+    <x-cook-dialog>Mencari resep yang memakai bahan di panci.</x-cook-dialog>
     <x-kitchen-footer data-ground="theme" />
 </div>
 @endsection

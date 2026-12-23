@@ -1,5 +1,7 @@
 // Dashboard: the fridge shelf and the three recipe forms (ingredients, budget, photo) on the card beside it.
 
+import { cookHere } from './cooking';
+
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 // Shrink big phone photos before upload: faster upload, faster AI, less quota
@@ -36,8 +38,9 @@ function compress(file, maxSide, quality) {
  * soon:     names to cook first
  * mode:     'FCAI' (ingredients), 'FCBB' (budget) or 'FBPB' (photo)
  * picked:   names already in the ingredient field
+ * words:    { drawing: 'word|word' }, see FoodArt
  */
-export default ({ stock = [], soon = [], mode = 'FCAI', picked = [], budget = 25000, servings = 2 }) => ({
+export default ({ stock = [], soon = [], mode = 'FCAI', picked = [], budget = 25000, servings = 2, words = {} }) => ({
     mode,
     picked: [...picked],
     budget,
@@ -168,7 +171,20 @@ export default ({ stock = [], soon = [], mode = 'FCAI', picked = [], budget = 25
         }
         this.$refs.card.style.minHeight = `${this.$refs.card.offsetHeight}px`; // keep the page from jumping
         this.busy = true;
-        this.$nextTick(() => this.$refs.cooking.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+        this.$nextTick(() => {
+            this.$refs.cooking.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            cookHere(this.$refs.cooking, this.foods);
+        });
+    },
+
+    // What jumps into the pot: the ingredients from their place on the shelf, the photo, or something for a small budget
+    get foods() {
+        if (this.mode === 'FBPB') return [{ photo: this.preview }];
+        if (this.mode === 'FCBB') return ['telur', 'sawi', 'tahu', 'tomat'].map((art) => ({ art }));
+        return this.picked.map((name) => ({
+            art: Object.keys(words).find((art) => new RegExp(`\\b(?:${words[art]})\\b`, 'i').test(name)) ?? 'wadah',
+            from: [...this.$root.querySelectorAll('.stock-item')].find((item) => same(item.dataset.name, name))?.querySelector('.stock-art'),
+        }));
     },
 
     check() {

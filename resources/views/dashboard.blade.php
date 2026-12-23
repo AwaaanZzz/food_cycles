@@ -31,6 +31,7 @@
         'picked' => array_values(array_filter(array_map('trim', explode(',', (string) old('ingredients'))))),
         'budget' => (int) $old('FCBB', 'budget', 25000),
         'servings' => max(1, min(10, (int) old('servings', 2))),
+        'words' => \App\Support\FoodArt::words(),
      ]))">
 
     <!-- The open fridge: what to cook first, the stock, and the recipe forms -->
@@ -55,7 +56,7 @@
                     @foreach($shelf->items()->chunk(4) as $row)
                         <div class="stock-row">
                             @foreach($row as $item)
-                                <button type="button" class="stock-item" title="{{ $item['name'] }}" @click="toggle(@js($item['name']))"
+                                <button type="button" class="stock-item" data-name="{{ $item['name'] }}" title="{{ $item['name'] }}" @click="toggle(@js($item['name']))"
                                         aria-pressed="false" :aria-pressed="has(@js($item['name'])) ? 'true' : 'false'">
                                     <span class="stock-art"><x-dynamic-component :component="'food.' . $item['art']" /></span>
                                     <span class="stock-lip" data-ground="theme">
@@ -224,11 +225,7 @@
                         <button type="submit" class="btn-sun cook-submit">Buat resep dari foto</button>
                     </form>
 
-                    <div class="cook-busy" x-ref="cooking" x-show="busy" x-cloak role="status">
-                        <div class="cook-pot"><x-food.rice-cooker /></div>
-                        <p class="mt-5 font-display text-[30px]/[1.1]">Sedang diracik</p>
-                        <p class="mt-1.5 text-base text-[var(--soft)]" x-text="waiting"></p>
-                    </div>
+                    <x-cook-busy x-ref="cooking" x-show="busy" x-cloak><span x-text="waiting"></span></x-cook-busy>
                 </section>
             </div>
         </div>

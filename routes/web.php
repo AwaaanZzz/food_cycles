@@ -8,6 +8,7 @@ use App\Http\Controllers\MealPlanController;
 use App\Http\Controllers\PantryController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\RecipeController;
+use App\Http\Middleware\CookOnce;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -74,7 +75,7 @@ Route::middleware('auth')->group(function () {
 
     // AI Cooking Assistant Handlers
     // Dibatasi 10 permintaan per menit per user agar kuota/biaya Gemini API tidak cepat habis
-    Route::prefix('assistant')->name('assistant.')->middleware('throttle:10,1')->group(function () {
+    Route::prefix('assistant')->name('assistant.')->middleware(['throttle:10,1', CookOnce::class])->group(function () {
         Route::post('/fcai', [CookingAssistantController::class, 'fcai'])->name('fcai');
         Route::post('/fcbb', [CookingAssistantController::class, 'fcbb'])->name('fcbb');
         Route::post('/fbpb', [CookingAssistantController::class, 'fbpb'])->name('fbpb');
@@ -88,7 +89,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{id}/toggle-save', [RecipeController::class, 'toggleSave'])->whereNumber('id')->name('toggle-save');
         Route::post('/{id}/share', [RecipeController::class, 'toggleShare'])->whereNumber('id')->name('share');
         Route::post('/{id}/regenerate', [CookingAssistantController::class, 'regenerate'])
-            ->whereNumber('id')->middleware('throttle:10,1')->name('regenerate');
+            ->whereNumber('id')->middleware(['throttle:10,1', CookOnce::class])->name('regenerate');
         Route::delete('/{id}', [RecipeController::class, 'destroy'])->whereNumber('id')->name('destroy');
     });
 
@@ -111,7 +112,7 @@ Route::middleware('auth')->group(function () {
 
     // Weekly meal plans (AI menu for 7 days within one budget)
     Route::get('/meal-plans', [MealPlanController::class, 'index'])->name('meal-plans.index');
-    Route::post('/meal-plans', [MealPlanController::class, 'store'])->middleware('throttle:5,1')->name('meal-plans.store');
+    Route::post('/meal-plans', [MealPlanController::class, 'store'])->middleware(['throttle:5,1', CookOnce::class])->name('meal-plans.store');
     Route::get('/meal-plans/{id}', [MealPlanController::class, 'show'])->whereNumber('id')->name('meal-plans.show');
     Route::patch('/meal-plans/{id}/shopping', [MealPlanController::class, 'shop'])->whereNumber('id')->name('meal-plans.shop');
     Route::post('/meal-plans/{id}/pantry', [MealPlanController::class, 'stock'])->whereNumber('id')->name('meal-plans.stock');

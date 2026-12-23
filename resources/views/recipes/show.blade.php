@@ -110,11 +110,11 @@
                 @endunless
 
                 @if($canRemake)
-                    <form method="POST" action="{{ route('recipes.regenerate', $recipe->id) }}" @submit="remaking = true">
+                    <form method="POST" action="{{ route('recipes.regenerate', $recipe->id) }}" data-foods="{{ json_encode(array_column(\App\Support\FoodArt::shelf($receipt->items, 5), 'art')) }}" @submit="remake($event)">
                         @csrf
-                        <button type="submit" class="recipe-action" :disabled="remaking" title="Buat resep lain dari masukan yang sama">
-                            <x-icon class="size-[21px]!" ::class="remaking && 'animate-spin'" d="M4 5v5h5M20 19v-5h-5M5.5 14.5A7 7 0 0 0 18.7 15M18.5 9.5A7 7 0 0 0 5.3 9" />
-                            <span x-text="remaking ? 'Meracik...' : 'Buat ulang'">Buat ulang</span>
+                        <button type="submit" class="recipe-action" title="Buat resep lain dari masukan yang sama">
+                            <x-icon class="size-[21px]!" d="M4 5v5h5M20 19v-5h-5M5.5 14.5A7 7 0 0 0 18.7 15M18.5 9.5A7 7 0 0 0 5.3 9" />
+                            <span>Buat ulang</span>
                         </button>
                     </form>
                 @endif
@@ -288,6 +288,7 @@
         </div>
     </div>
 
+    @if($canRemake)<x-cook-dialog>Mencari masakan lain dari bahan yang sama.</x-cook-dialog>@endif
     <x-kitchen-footer class="mt-[88px]" />
 </div>
 @endsection

@@ -424,27 +424,6 @@
         pointer-events: none;
     }
 
-    .cook-busy {
-        display: grid;
-        padding-block: 40px;
-        flex: 1;
-        place-content: center;
-        justify-items: center;
-        text-align: center;
-    }
-    .cook-pot {
-        width: 220px;
-        animation: cook-pot 1.6s ease-in-out infinite alternate;
-    }
-    @keyframes cook-pot {
-        from {
-            transform: translateY(5px);
-        }
-        to {
-            transform: translateY(-5px);
-        }
-    }
-
     /* ---------- Below the shelves ---------- */
     .home-below {
         display: grid;
@@ -533,9 +512,6 @@
     @media (prefers-reduced-motion: reduce) {
         .stock-art {
             transition: none;
-        }
-        .cook-pot {
-            animation: none;
         }
     }
 }

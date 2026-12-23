@@ -1,5 +1,7 @@
 // One recipe: ticking the shopping receipt, cooking step by step, saving, sharing and rating.
 
+import { cookInWindow } from './cooking';
+
 const rupiah = (amount) => amount.toLocaleString('id-ID');
 
 async function post(url, body = {}) {
@@ -30,9 +32,13 @@ export default ({ title, items, other, total, steps, urls, shareUrl, readOnly, s
     shareUrl,
     rating,
     menu: false,
-    remaking: false,
+    remaking: false, // another recipe from the same input is on its way
     copied: '', // 'link' or 'list', for a moment after copying
     notice: '',
+
+    init() {
+        window.addEventListener('pageshow', (event) => event.persisted && (this.remaking = false));
+    },
 
     // ---------- Receipt ----------
     get missing() {
@@ -54,6 +60,12 @@ export default ({ title, items, other, total, steps, urls, shareUrl, readOnly, s
     },
 
     rupiah,
+
+    remake(event) {
+        if (this.remaking) return event.preventDefault();
+        this.remaking = true;
+        cookInWindow(JSON.parse(event.target.dataset.foods).map((art) => ({ art })));
+    },
 
     // ---------- Cooking ----------
     start() {

@@ -960,6 +960,59 @@ class FoodCycleTest extends TestCase
         $this->assertSame(0, \App\Models\PantryItem::count());
     }
 
+    public function test_the_same_request_sent_twice_uses_the_ai_once(): void
+    {
+        config(['services.gemini.api_key' => 'test-key']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response($this->geminiReply($this->sampleRecipe()))]);
+        $user = User::factory()->create();
+        $send = fn (string $ingredients, ?User $as = null) => $this->actingAs($as ?? $user)->post(route('assistant.fcai'), ['ingredients' => $ingredients]);
+
+        $first = $send('daging sapi, santan')->headers->get('Location');
+        $send('daging sapi, santan')->assertRedirect($first)->assertSessionHas('success');
+        Http::assertSentCount(1);
+
+        // Something else, someone else, or the same a little later is a new recipe
+        $send('daging sapi, tahu');
+        $send('daging sapi, santan', User::factory()->create());
+        $this->travel(11)->seconds();
+        $this->assertNotSame($first, $send('daging sapi, santan')->headers->get('Location'));
+        Http::assertSentCount(4);
+    }
+
+    public function test_only_one_recipe_is_cooked_at_a_time(): void
+    {
+        config(['services.gemini.api_key' => 'test-key']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence(array_fill(0, 3, Http::response(['error' => ['message' => 'Quota exceeded']], 429)))->whenEmpty(Http::response($this->geminiReply($this->sampleRecipe())))]);
+        $user = User::factory()->create();
+        $input = ['ingredients' => 'telur, tempe'];
+
+        $busy = \Illuminate\Support\Facades\Cache::lock("cook:{$user->id}", 60);
+        $busy->get();
+        $this->actingAs($user)->from(route('dashboard'))->post(route('assistant.fcai'), $input)
+            ->assertRedirect(route('dashboard'))->assertSessionHas('warning')->assertSessionHasInput('ingredients', 'telur, tempe');
+        $this->actingAs($user)->post(route('meal-plans.store'), ['budget' => 100000, 'servings' => '2 porsi', 'meals' => 'Makan malam saja'])->assertSessionHas('warning');
+        Http::assertNothingSent();
+        $busy->release();
+
+        // A failed attempt lets go of the lock, whatever went wrong
+        $this->actingAs($user)->from(route('dashboard'))->post(route('assistant.fcai'), ['ingredients' => ''])->assertSessionHasErrors('ingredients');
+        $this->actingAs($user)->from(route('dashboard'))->post(route('assistant.fcai'), $input)->assertSessionHas('error');
+        $this->actingAs($user)->from(route('dashboard'))->post(route('assistant.fcai'), $input)->assertRedirect(route('recipes.show', $user->recipes()->sole()->id));
+    }
+
+    public function test_pages_that_cook_have_the_pot(): void
+    {
+        $user = User::factory()->create();
+        $user->pantryItems()->create(['name' => 'Telur']);
+        $this->weekFor($user);
+
+        foreach (['dashboard', 'pantry.index', 'meal-plans.index'] as $page) {
+            $this->actingAs($user)->get(route($page))->assertOk()->assertSee('cook-stage', false)->assertSee('data-art="telur"', false);
+        }
+        $this->actingAs($user)->post(route('assistant.fcai'), ['ingredients' => 'telur']);
+        $this->actingAs($user)->get(route('recipes.show', $user->recipes()->first()->id))->assertOk()->assertSee('cook-dialog', false)->assertSee('data-foods="[&quot;', false);
+    }
+
     private function weekFor(User $user, array $extra = []): \App\Models\MealPlan
     {
         return $user->mealPlans()->create($extra + [

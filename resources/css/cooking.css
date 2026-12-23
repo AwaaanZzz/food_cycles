@@ -1,0 +1,223 @@
+/* ------------------------------------------------------------------
+ | While the AI is working (inside .kitchen): ingredients jump into the pot and are tossed around.
+ | Markup: components/cook-stage, cook-busy, cook-dialog. Behaviour: resources/js/cooking.js
+ ------------------------------------------------------------------ */
+@layer components {
+    .cook-busy {
+        display: grid;
+        padding-block: 40px;
+        flex: 1;
+        place-content: center;
+        justify-items: center;
+        text-align: center;
+        text-wrap: balance;
+        outline: none !important;
+        scroll-margin-block: 104px 110px; /* clear of the header and the bar on phones */
+    }
+    .cook-stage {
+        --size: 78px;
+        position: relative;
+        width: 264px;
+        padding-top: 150px;
+    }
+    .cook-air {
+        position: absolute;
+        z-index: 3;
+        inset: 0;
+        pointer-events: none;
+    }
+    .cook-flyer {
+        position: absolute;
+
+        > span {
+            display: block;
+        }
+    }
+    .cook-pan {
+        position: relative;
+        width: 236px;
+        margin: 0 auto -2px;
+        transform-origin: 50% 100%;
+    }
+    /* Behind the pot, so only what is above the rim shows */
+    .cook-food {
+        position: absolute;
+        bottom: 62%;
+        left: 50%;
+        width: var(--size);
+        margin-left: calc(var(--size) / -2 + var(--shift) * 40px);
+
+        > span {
+            display: block;
+        }
+    }
+    .cook-stage img {
+        width: 100%;
+        aspect-ratio: 1;
+        border: 5px solid #fff;
+        border-radius: 5px;
+        box-shadow: 0 0 0 3px var(--color-ink);
+        object-fit: cover;
+    }
+    .cook-steam {
+        position: absolute;
+        bottom: calc(100% + 46px);
+        left: 50%;
+        width: 56px;
+        margin-left: -28px;
+        opacity: 0;
+    }
+    .cook-splash {
+        position: absolute;
+        z-index: 1;
+        bottom: 90%;
+        left: 50%;
+        width: 190px;
+        margin-left: -95px;
+        opacity: 0;
+    }
+    .cook-stage .hob-flames {
+        opacity: 1;
+        animation: cook-flames 0.5s ease-in-out infinite alternate;
+    }
+    .cook-stage[data-tossing] {
+        .cook-food > span {
+            animation: cook-toss var(--round) calc(var(--turn) * var(--beat)) infinite;
+        }
+        .cook-pot {
+            transform-origin: 50% 100%;
+            animation: cook-land var(--beat) var(--offset) infinite;
+        }
+        .cook-splash {
+            animation: cook-splash var(--beat) var(--offset) infinite;
+        }
+        .cook-steam {
+            animation: cook-steam 2.4s ease-in-out infinite;
+        }
+    }
+    /* Lands in the middle of its round */
+    @keyframes cook-toss {
+        0% {
+            transform: none;
+            animation-timing-function: ease-in;
+        }
+        8% {
+            transform: translateY(8px) scale(1.06, 0.92);
+            animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+        }
+        29% {
+            transform: translateY(-128px) rotate(170deg);
+            animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.35);
+        }
+        50% {
+            transform: translateY(6px) rotate(360deg);
+            animation-timing-function: ease-out;
+        }
+        58%,
+        100% {
+            transform: rotate(360deg);
+        }
+    }
+    @keyframes cook-land {
+        0% {
+            transform: translateY(3px) scale(1.035, 0.95);
+        }
+        22% {
+            transform: scale(0.99, 1.02);
+        }
+        40%,
+        100% {
+            transform: none;
+        }
+    }
+    @keyframes cook-splash {
+        0% {
+            opacity: 1;
+            transform: translateY(14px) scale(0.5);
+        }
+        36% {
+            opacity: 1;
+        }
+        52%,
+        100% {
+            opacity: 0;
+            transform: translateY(-8px);
+        }
+    }
+    @keyframes cook-steam {
+        0% {
+            opacity: 0;
+            transform: translateY(12px);
+        }
+        45% {
+            opacity: 0.9;
+        }
+        100% {
+            opacity: 0;
+            transform: translateY(-16px);
+        }
+    }
+    @keyframes cook-flames {
+        from {
+            transform: translateY(1px);
+        }
+        to {
+            transform: translateY(-1.5px);
+        }
+    }
+    .cook-note {
+        max-width: 19em;
+        margin-top: 18px;
+        color: var(--soft);
+        font-size: 15px;
+        line-height: 1.45;
+        text-wrap: balance;
+    }
+
+    /* ---------- The rest of the page waits ---------- */
+    html[data-cooking] {
+        cursor: progress;
+    }
+    .is-waiting {
+        opacity: 0.42;
+        transition: opacity 0.35s;
+    }
+    img.is-waiting,
+    .is-waiting:is(.glass-float, .glass-dock) {
+        opacity: 1;
+    }
+    /* Glass stays glass, or the page behind it would run through the links */
+    .is-waiting .glass-bar > :is(a, nav, div),
+    .glass-dock.is-waiting > :not(.glass-lens, .glass-frost, .glass-shine) {
+        opacity: 0.45;
+        transition: opacity 0.35s;
+    }
+    /* An ingredient that jumped off its shelf leaves its shape behind */
+    .is-gone > * {
+        opacity: 0.35;
+        filter: brightness(0) invert(1);
+    }
+
+    /* ---------- As a window, on pages without a card ---------- */
+    .cook-dialog {
+        width: min(440px, calc(100vw - 24px));
+        max-width: none;
+        margin: auto;
+        padding: 0 20px;
+        overflow: visible;
+        border-radius: 14px;
+        background: var(--paper);
+        color: var(--text);
+    }
+    .cook-dialog::backdrop {
+        background: rgb(6 20 48 / 0.62);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .cook-stage *,
+        .is-waiting {
+            animation: none !important;
+            transition: none;
+        }
+    }
+}

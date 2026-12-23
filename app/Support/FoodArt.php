@@ -51,6 +51,18 @@ class FoodArt
     /** First words that say too little on their own, so the full name is kept. */
     private const VAGUE = ['daun', 'sayur', 'sayuran', 'sisa', 'kacang', 'bubuk'];
 
+    /** @return list<string> every drawing there is */
+    public static function arts(): array
+    {
+        return array_keys(self::WORDS);
+    }
+
+    /** @return array<string, string> the words per drawing, for the same choice in the browser (recipe-forms.js) */
+    public static function words(): array
+    {
+        return self::WORDS;
+    }
+
     public static function for(string $name): string
     {
         return self::recognise($name)[0];

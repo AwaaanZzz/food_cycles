@@ -1032,9 +1032,6 @@
             opacity: 1;
             animation: hob-flames 0.5s ease-in-out infinite alternate;
         }
-        .stove.is-busy > .pot {
-            animation: cook-pot 0.8s ease-in-out infinite alternate;
-        }
         @keyframes hob-flames {
             from {
                 transform: translateY(1px);
@@ -1272,8 +1269,7 @@
         }
         .pot-foods > span,
         .sheet:popover-open,
-        .stove[data-lit] .hob-flames,
-        .stove.is-busy > .pot {
+        .stove[data-lit] .hob-flames {
             animation: none;
         }
     }

@@ -1,13 +1,16 @@
 // Menu mingguan: choosing a day, making a new menu, and ticking off the shopping list.
 
+import { cookHere } from './cooking';
+
 const rupiah = (amount) => amount.toLocaleString('id-ID');
 const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 
 /**
  * items:   [{ name, amount, price, have, bought, stored }], the shopping list; have = there was some at home, stored = put in the pantry
+ * foods:   per day the drawings of its ingredients
  * saveUrl: remembers the ticks; ask: open the form again, because something in it was wrong
  */
-export default ({ title, day, items, saveUrl, budget, servings, ask }) => ({
+export default ({ title, day, items, foods, saveUrl, budget, servings, ask }) => ({
     day,
     items,
     budget,
@@ -52,6 +55,7 @@ export default ({ title, day, items, saveUrl, budget, servings, ask }) => ({
         this.filling = 0;
         this.busy = true;
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        this.$nextTick(() => cookHere(this.$refs.cooking, ['ayam', 'sawi', 'telur', 'wortel'].map((art) => ({ art }))));
         const fill = () => {
             if (!this.busy || this.filling >= DAYS.length) return;
             this.filling++;
@@ -60,7 +64,19 @@ export default ({ title, day, items, saveUrl, budget, servings, ask }) => ({
         setTimeout(fill, 600);
     },
 
+    // The recipe for the chosen day
+    cook(event) {
+        if (this.cooking) return event.preventDefault();
+        this.$refs.card.style.minHeight = `${this.$refs.card.offsetHeight}px`; // keep the page from jumping
+        this.cooking = true;
+        this.$nextTick(() => {
+            this.$refs.cooking.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            cookHere(this.$refs.cooking, [...new Set(foods[this.day])].map((art) => ({ art })));
+        });
+    },
+
     get waiting() {
+        if (this.cooking) return 'Menulis takaran dan langkah memasaknya.';
         if (this.filling >= DAYS.length) return 'Menghitung daftar belanjanya.';
         return `Memilih menu hari ${DAYS[this.filling]}.`;
     },

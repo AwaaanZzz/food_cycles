@@ -1,5 +1,7 @@
 // Stok dapur: a fridge and a cupboard that open, and a pot for what is ticked on their shelves.
 
+import { cookInWindow } from './cooking';
+
 const KEEP = 'pantry-stay';
 const lower = (name) => (/^\p{Lu}{2}/u.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1)); // keep "ABC" as it is
 const upper = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -113,6 +115,13 @@ export default ({ items, picked, name, due, ask }) => ({
             return event.preventDefault();
         }
         this.busy = true;
+        this.$refs.pot.hidePopover();
+        cookInWindow(
+            [...new Map(this.chosen.map((item) => [item.art, item])).values()].map(({ id, art }) => {
+                const from = this.$root.querySelector(`.rack-check[value="${id}"]`)?.closest('.rack-item').querySelector('.rack-art > span');
+                return { art, from: from?.closest('[inert]') ? null : from }; // not through a closed door
+            }),
+        );
     },
 
     used(event) {
