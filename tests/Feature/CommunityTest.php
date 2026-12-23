@@ -20,21 +20,21 @@ class CommunityTest extends TestCase
         ], $attrs));
     }
 
-    public function test_feed_shows_everyones_recipes_but_not_hidden_ones(): void
+    public function test_feed_shows_other_users_recipes_but_not_mine_or_hidden_ones(): void
     {
         $me = User::factory()->create();
         $mine = $this->communityRecipe(['user_id' => $me->id, 'title' => 'Resep Milik Saya']);
         $other = $this->communityRecipe(['title' => 'Nasi Goreng Tetangga']);
         $hidden = $this->communityRecipe(['title' => 'Resep Rahasia', 'is_community' => false]);
 
-        $this->actingAs($me)->get(route('dashboard'))
-            ->assertOk()->assertSee('Resep dari komunitas')->assertSee('Nasi Goreng Tetangga')
-            ->assertSee('Resep Milik Saya')->assertSee('Untuk Anda')->assertSee('Populer')
-            ->assertDontSee('Resep Rahasia');
+        $this->actingAs($me)->get(route('community.index'))
+            ->assertOk()->assertSee('Resep Komunitas')->assertSee('Nasi Goreng Tetangga')
+            ->assertSee('Untuk Anda')->assertSee('Populer')->assertDontSee('Resep saya')
+            ->assertDontSee('Resep Milik Saya')->assertDontSee('Resep Rahasia');
 
         $this->actingAs($me)->get(route('community.index'))
-            ->assertOk()->assertSee('Nasi Goreng Tetangga')->assertSee('Resep Milik Saya')
-            ->assertDontSee('Resep Rahasia');
+            ->assertOk()->assertSee('Nasi Goreng Tetangga')
+            ->assertDontSee('Resep Milik Saya')->assertDontSee('Resep Rahasia');
 
         $this->actingAs($me)->get(route('community.show', $other->id))->assertOk()->assertSee($other->user->name);
         $this->actingAs($me)->get(route('community.show', $hidden->id))->assertNotFound();
@@ -60,23 +60,36 @@ class CommunityTest extends TestCase
         $this->assertTrue($ranked->contains('id', $plain->id));
     }
 
-    public function test_for_you_puts_my_own_recipes_last_and_mine_feed_only_has_mine(): void
+    public function test_latest_and_popular_feeds_never_include_my_own_recipes(): void
     {
         $me = User::factory()->create();
         $mine = $this->communityRecipe(['user_id' => $me->id]);
-        $other = $this->communityRecipe(['created_at' => now()->subDays(20)]);
+        $old = $this->communityRecipe(['created_at' => now()->subDays(20)]);
+        $new = $this->communityRecipe();
+        Recipe::factory()->create(['saved_from_id' => $old->id]);
 
         $recommender = app(CommunityRecommender::class);
 
-        $forYou = $recommender->recommend($me);
-        $this->assertSame([$other->id, $mine->id], $forYou->pluck('id')->all());
-        $this->assertNull($forYou->last()->rec_reason);
+        $this->assertSame([$new->id, $old->id], $recommender->recommend($me, 'latest')->pluck('id')->all());
+        $this->assertSame($old->id, $recommender->recommend($me, 'popular')->first()->id);
+        $this->assertNotContains($mine->id, $recommender->recommend($me)->pluck('id'));
+    }
 
-        $this->assertSame([$mine->id], $recommender->recommend($me, 'mine')->pluck('id')->all());
-        $this->assertSame($mine->id, $recommender->recommend($me, 'latest')->first()->id);
+    public function test_photo_recipes_are_cards_and_others_are_compact_posts(): void
+    {
+        $me = User::factory()->create();
+        $this->communityRecipe(['title' => 'Ramen Berfoto', 'image_path' => 'recipes/ramen.jpg']);
+        $this->communityRecipe(['title' => 'Tumis Tanpa Foto']);
 
-        $this->actingAs($me)->get(route('community.index', ['feed' => 'mine']))
-            ->assertOk()->assertSee($mine->title)->assertDontSee($other->title);
+        $feeds = app(CommunityRecommender::class)->feeds($me, photoLimit: 6, textLimit: 4);
+        $this->assertSame(['Ramen Berfoto'], $feeds['for_you']['photo']->pluck('title')->all());
+        $this->assertSame(['Tumis Tanpa Foto'], $feeds['for_you']['text']->pluck('title')->all());
+
+        foreach ([route('dashboard'), route('community.index')] as $url) {
+            $this->actingAs($me)->get($url)->assertOk()
+                ->assertSeeInOrder(['Ramen Berfoto', 'Tumis Tanpa Foto'])
+                ->assertSee('window.communityPost', false);
+        }
     }
 
     public function test_recipes_with_the_same_photo_are_spread_apart(): void

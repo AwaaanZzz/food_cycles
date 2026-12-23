@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Builds the community feed (everyone's recipes, including the user's own) for one user.
+ * Builds the community feed (other users' recipes; own ones live in Riwayat) for one user.
  *
  * Score = pantry match (anti-waste) + popularity + freshness + personal habits.
  * Recipes get a short "reason" label only when a signal is actually informative.
@@ -32,12 +32,11 @@ class CommunityRecommender
         'for_you' => 'Untuk Anda',
         'latest' => 'Terbaru',
         'popular' => 'Populer',
-        'mine' => 'Resep saya',
     ];
 
     /**
      * One feed for $user (default: "Untuk Anda").
-     * Each recipe gets ->rec_score, ->rec_reason, ->is_own, ->saved_copy_id (user's copy, if any).
+     * Each recipe gets ->rec_score, ->rec_reason, ->saved_copy_id (user's copy, if any).
      */
     public function recommend(User $user, string $feed = 'for_you'): Collection
     {
@@ -46,30 +45,34 @@ class CommunityRecommender
 
     /**
      * Every feed at once, scoring the candidates only once (used by the dashboard tabs).
+     * Each feed is split into recipes with a photo (shown as cards) and without (shown as compact posts).
      *
-     * @return array<string, Collection>
+     * @return array<string, array{photo: Collection, text: Collection}>
      */
-    public function feeds(User $user, int $limit): array
+    public function feeds(User $user, int $photoLimit, int $textLimit): array
     {
         $scored = $this->scored($user);
 
         return collect(self::FEEDS)
-            ->map(fn ($label, $key) => $this->feed($scored, $key)->take($limit)->values())
+            ->map(function ($label, $key) use ($scored, $photoLimit, $textLimit) {
+                [$photo, $text] = $this->feed($scored, $key)->partition(fn (Recipe $r) => filled($r->image_path));
+
+                return [
+                    'photo' => $photo->take($photoLimit)->values(),
+                    'text' => $text->take($textLimit)->values(),
+                ];
+            })
             ->all();
     }
 
     /** Arrange already-scored recipes into one feed. */
     protected function feed(Collection $scored, string $feed): Collection
     {
-        [$own, $others] = $scored->partition(fn (Recipe $r) => $r->is_own);
-
         return match ($feed) {
             'latest' => $scored->sortByDesc('created_at')->values(),
             'popular' => $scored->sortBy([['saved_copies_count', 'desc'], ['rec_score', 'desc']])->values(),
-            'mine' => $own->sortByDesc('created_at')->values(),
-            // "Untuk Anda": other people's recipes first (ranked, varied), my own only after them
-            default => $this->spreadDuplicates($this->diversify($others->sortByDesc('rec_score')->values()))
-                ->concat($own->sortByDesc('created_at'))->values(),
+            // "Untuk Anda": ranked, varied by author, no identical photos side by side
+            default => $this->spreadDuplicates($this->diversify($scored->sortByDesc('rec_score')->values())),
         };
     }
 
@@ -77,6 +80,7 @@ class CommunityRecommender
     protected function scored(User $user): Collection
     {
         $candidates = Recipe::community()
+            ->where('user_id', '!=', $user->id)
             ->with('user:id,name')
             ->withCount('savedCopies')
             ->latest()
@@ -104,7 +108,7 @@ class CommunityRecommender
             ->pluck('id', 'saved_from_id');
 
         // --- Scoring --------------------------------------------------------
-        return $candidates->map(function (Recipe $r) use ($user, $pantryNames, $expiringNames, $favType, $avgCost, $savedMap) {
+        return $candidates->map(function (Recipe $r) use ($pantryNames, $expiringNames, $favType, $avgCost, $savedMap) {
             $ingredientNames = collect($r->ingredients ?? [])
                 ->map(fn ($i) => Str::lower(is_array($i) ? ($i['name'] ?? '') : (string) $i))
                 ->filter();
@@ -120,10 +124,8 @@ class CommunityRecommender
                     + ($avgCost > 0 && abs($r->estimated_cost - $avgCost) <= $avgCost * 0.3 ? 1 : 0),
             ];
 
-            $r->is_own = $r->user_id === $user->id;
             $r->rec_score = round(array_sum($signals), 3);
-            // My own recipes need no "why you see this" label
-            $r->rec_reason = $r->is_own ? null : $this->reason($matches->count(), $expiringMatches->count(), $r);
+            $r->rec_reason = $this->reason($matches->count(), $expiringMatches->count(), $r);
             $r->saved_copy_id = $savedMap[$r->id] ?? null;
 
             return $r;

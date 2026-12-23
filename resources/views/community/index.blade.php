@@ -12,7 +12,7 @@
     <x-page-header
         eyebrow="Rekomendasi untuk Anda"
         title="Resep Komunitas"
-        subtitle="Resep yang dibuat semua pengguna FoodCycle, diurutkan dari yang paling cocok dengan stok dapur, kebiasaan, dan yang paling sering disimpan."
+        subtitle="Resep yang dibuat pengguna lain, diurutkan dari yang paling cocok dengan stok dapur, kebiasaan, dan yang paling sering disimpan."
         icon="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z">
         <x-slot:actions>
             <a href="{{ route('recipes.saved') }}" class="btn btn-secondary">Koleksi tersimpan</a>
@@ -41,11 +41,22 @@
     </div>
 
     @if($recipes->count() > 0)
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            @foreach($recipes as $recipe)
-                <x-community-card :recipe="$recipe" />
-            @endforeach
-        </div>
+        {{-- Photo recipes as cards, the rest of this page as compact posts --}}
+        @php [$photoRecipes, $textRecipes] = collect($recipes->items())->partition(fn ($r) => filled($r->image_path)); @endphp
+        @if($photoRecipes->isNotEmpty())
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach($photoRecipes as $recipe)
+                    <x-community-card :recipe="$recipe" />
+                @endforeach
+            </div>
+        @endif
+        @if($textRecipes->isNotEmpty())
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-2 {{ $photoRecipes->isNotEmpty() ? 'mt-5' : '' }}">
+                @foreach($textRecipes as $recipe)
+                    <x-community-tweet :recipe="$recipe" />
+                @endforeach
+            </div>
+        @endif
         <div class="mt-8">{{ $recipes->links() }}</div>
     @else
         <x-empty-state title="Belum ada resep dari komunitas" text="Saat pengguna lain membuat resep, rekomendasinya akan muncul di sini." />

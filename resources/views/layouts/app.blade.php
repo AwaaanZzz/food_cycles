@@ -337,15 +337,15 @@
                             <p>Pilih salah satu dari tiga metode yang tersedia di halaman utama:</p>
                             <div class="space-y-2 pt-1 text-xs">
                                 <div class="p-3 rounded-xl bg-brand-50/60 dark:bg-brand-950/40 border border-brand-200/80 dark:border-brand-900/60">
-                                    <strong class="text-brand-900 dark:text-brand-200 block mb-0.5 font-bold">Bahan & Peralatan (FCAI)</strong>
+                                    <strong class="text-brand-900 dark:text-brand-200 block mb-0.5 font-bold">Bahan & Peralatan</strong>
                                     Membuat resep berdasarkan ketersediaan bahan dapur dan peralatan masak yang Anda miliki.
                                 </div>
                                 <div class="p-3 rounded-xl bg-orange-50/60 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-900/60">
-                                    <strong class="text-orange-900 dark:text-orange-200 block mb-0.5 font-bold">Batas Anggaran (FCBB)</strong>
+                                    <strong class="text-orange-900 dark:text-orange-200 block mb-0.5 font-bold">Batas Anggaran</strong>
                                     Merancang menu makan dengan estimasi total belanja bahan tidak melebihi nominal anggaran tertentu.
                                 </div>
                                 <div class="p-3 rounded-xl bg-violet-50/60 dark:bg-violet-950/40 border border-violet-200/80 dark:border-violet-900/60">
-                                    <strong class="text-violet-900 dark:text-violet-200 block mb-0.5 font-bold">Identifikasi Foto (FBPB)</strong>
+                                    <strong class="text-violet-900 dark:text-violet-200 block mb-0.5 font-bold">Identifikasi Foto</strong>
                                     Mengenali jenis hidangan dari foto yang diunggah dan menyusun panduan memasaknya kembali.
                                 </div>
                             </div>

@@ -20,7 +20,6 @@
     <x-page-header eyebrow="Menu mingguan · {{ $plan->servings }}" :title="$plan->title"
         subtitle="Dibuat {{ $plan->created_at->translatedFormat('d F Y') }}">
         <x-slot:actions>
-            <button onclick="window.print()" type="button" class="btn btn-secondary btn-sm">Cetak</button>
             <form method="POST" action="{{ route('meal-plans.destroy', $plan->id) }}" onsubmit="return confirm('Hapus rencana menu ini?')">
                 @csrf @method('DELETE')
                 <button type="submit" class="btn btn-ghost btn-sm hover:!text-rose-600">Hapus</button>

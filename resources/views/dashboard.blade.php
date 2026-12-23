@@ -428,7 +428,7 @@
         <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
                 <h2 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white">Resep dari komunitas</h2>
-                <p class="section-subtitle">Lihat resep yang dibuat pengguna FoodCycle, lalu simpan yang Anda suka.</p>
+                <p class="section-subtitle">Lihat resep yang dibuat pengguna lain, lalu simpan yang Anda suka.</p>
             </div>
             <a :href="'{{ route('community.index') }}' + (feed === 'for_you' ? '' : '?feed=' + feed)" href="{{ route('community.index') }}"
                class="whitespace-nowrap text-sm font-semibold text-brand-600 hover:text-brand-800 dark:text-brand-400">Lihat semua &rarr;</a>
@@ -446,16 +446,23 @@
 
         @foreach($feedLabels as $key => $label)
             <div x-show="feed === '{{ $key }}'" @if($key !== 'for_you') x-cloak @endif role="tabpanel">
-                @if($communityFeeds[$key]->count() > 0)
+                @php ['photo' => $photoRecipes, 'text' => $textRecipes] = $communityFeeds[$key]; @endphp
+                @if($photoRecipes->isEmpty() && $textRecipes->isEmpty())
+                    <x-empty-state title="Belum ada resep dari pengguna lain" text="Saat pengguna lain membuat resep, resepnya akan muncul di sini. Resep Anda sendiri ada di Riwayat." />
+                @endif
+                @if($photoRecipes->isNotEmpty())
                     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                        @foreach($communityFeeds[$key] as $recipe)
+                        @foreach($photoRecipes as $recipe)
                             <x-community-card :recipe="$recipe" />
                         @endforeach
                     </div>
-                @elseif($key === 'mine')
-                    <x-empty-state title="Belum ada resep Anda di komunitas" text="Resep yang Anda buat akan tampil di sini dan bisa disimpan pengguna lain." />
-                @else
-                    <x-empty-state title="Belum ada resep di komunitas" text="Buat resep pertama Anda; resep yang dibuat semua pengguna akan muncul di sini." />
+                @endif
+                @if($textRecipes->isNotEmpty())
+                    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 {{ $photoRecipes->isNotEmpty() ? 'mt-5' : '' }}">
+                        @foreach($textRecipes as $recipe)
+                            <x-community-tweet :recipe="$recipe" />
+                        @endforeach
+                    </div>
                 @endif
             </div>
         @endforeach
