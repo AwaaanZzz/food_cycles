@@ -5,63 +5,84 @@ namespace App\Support;
 use App\Models\PantryItem;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
- * The page "Stok dapur": everything in the kitchen, on one rack per urgency.
+ * The kitchen on the page "Stok dapur": which ingredient is in the fridge and which in the cupboard, and in what order.
  */
 class PantryRacks
 {
-    /** @var Collection<int, PantryItem> the whole stock, soonest date first */
+    /** Drawings of food that keeps outside the fridge. */
+    private const DRY = ['kantong', 'botol', 'bawang', 'kentang'];
+
+    /** Names that say more about the place than their drawing does. */
+    private const IN_CUPBOARD = 'bubuk|kental manis|uht|kaleng|kalengan|sarden|nori|rumput laut|roti|biskuit|sereal|cokelat|coklat|meses|selai|kurma|jahe|kunyit|lengkuas|pisang';
+    private const IN_FRIDGE = 'susu|yogurt|kupas|cincang|rebus';
+
+    /** Suggestions for the empty places, so an empty kitchen shows what can go where. */
+    private const COMMON_DRY = ['Beras', 'Kecap', 'Bawang', 'Kentang', 'Garam'];
+
+    /** @var Collection<int, PantryItem> the whole stock: what has to be cooked first, then by date, then without a date, expired last */
     public readonly Collection $items;
 
     public function __construct(private readonly User $user)
     {
-        $this->items = $user->pantryItems()->get();
+        [$expired, $good] = $user->pantryItems()->get()->partition->isExpired();
+        $this->items = $good->concat($expired)->values();
     }
 
     /**
-     * Racks that hold something, most urgent first.
+     * Shelves of the fridge that hold something.
      *
-     * @return Collection<string, array{title: string, note: ?string, items: Collection<int, PantryItem>}>
+     * @return Collection<int, array{title: ?string, items: Collection<int, PantryItem>}>
      */
-    public function racks(): Collection
+    public function fridge(): Collection
     {
-        $items = $this->items->groupBy(fn (PantryItem $item) => match (true) {
-            $item->days_left === null => 'undated',
-            $item->isExpired() => 'expired',
-            $item->isSoon() => 'soon',
-            default => 'safe',
-        });
+        $items = $this->items->reject(fn (PantryItem $item) => self::isDry($item->name))
+            ->groupBy(fn (PantryItem $item) => $item->isExpired() ? 'expired' : ($item->isSoon() ? 'soon' : 'rest'));
 
-        return collect([
-            'soon' => ['Masak dulu', 'habis masanya dalam ' . PantryItem::SOON_DAYS . ' hari'],
-            'safe' => ['Masih aman', null],
-            'undated' => ['Belum ada tanggal', 'ketuk “Beri tanggal” supaya bisa diingatkan'],
-            'expired' => ['Lewat tanggal', 'cek dulu sebelum dipakai'],
-        ])
-            ->filter(fn (array $rack, string $key) => $items->has($key))
-            ->map(fn (array $rack, string $key) => ['title' => $rack[0], 'note' => $rack[1], 'items' => $items[$key]]);
+        return collect(['soon' => 'Masak dulu', 'rest' => null, 'expired' => 'Lewat tanggal'])
+            ->filter(fn (?string $title, string $key) => $items->has($key))
+            ->map(fn (?string $title, string $key) => ['title' => $title, 'items' => $items[$key]])
+            ->values();
+    }
+
+    /** @return Collection<int, PantryItem> */
+    public function cupboard(): Collection
+    {
+        return $this->items->filter(fn (PantryItem $item) => self::isDry($item->name))->values();
     }
 
     /**
-     * What is in the pot when the page opens: only what has to be cooked soon, never something past its date.
+     * What could stand in the rest of the first row of the cupboard.
      *
-     * @return list<int>
+     * @return Collection<int, string>
      */
-    public function pickedIds(): array
+    public function missingFromCupboard(): Collection
     {
-        return $this->items->filter->isSoon()->pluck('id')->values()->all();
+        return collect(self::COMMON_DRY)
+            ->reject(fn (string $name) => $this->items->contains(fn (PantryItem $item) => Str::contains($item->name, $name, true)))
+            ->take(max(0, count(self::COMMON_DRY) - $this->cupboard()->count()))
+            ->values();
+    }
+
+    /** Rice, spices and onions belong in the cupboard; what we do not recognise goes in the fridge. */
+    public static function isDry(string $name): bool
+    {
+        $has = fn (string $words) => preg_match('/\b(?:' . $words . ')\b/u', Str::lower($name)) === 1;
+
+        return $has(self::IN_CUPBOARD) || (!$has(self::IN_FRIDGE) && in_array(FoodArt::for($name), self::DRY, true));
+    }
+
+    /** @return Collection<int, PantryItem> close to their date, but not past it */
+    public function soon(): Collection
+    {
+        return $this->items->filter->isSoon()->values();
     }
 
     public function summary(): string
     {
-        if ($this->items->isEmpty()) {
-            return 'Kulkasmu masih kosong. Taruh bahan pertamamu di rak, lalu kamu diingatkan sebelum masanya habis.';
-        }
-
-        $undated = $this->items->whereNull('expires_at')->count();
-
-        return (new PantryShelf($this->user))->summary() . ($undated ? " {$undated} bahan belum punya tanggal." : '');
+        return $this->items->isEmpty() ? 'Kulkas dan lemarimu masih kosong.' : (new PantryShelf($this->user))->summary();
     }
 
     /** The first ingredient that is recorded more than once, with how often. */

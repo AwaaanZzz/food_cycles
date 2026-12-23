@@ -15,7 +15,7 @@ use Illuminate\View\View;
 class PantryController extends Controller
 {
     /**
-     * The user's kitchen, on racks by urgency.
+     * The user's kitchen: fridge, cupboard and pot.
      */
     public function index(): View
     {
@@ -53,7 +53,7 @@ class PantryController extends Controller
 
         Auth::user()->pantryItems()->save($item);
 
-        return back()->with('success', '"' . $item->name . '" ditaruh di rak.');
+        return back()->with('success', '"' . $item->name . '" disimpan di dapur.');
     }
 
     /**
@@ -71,7 +71,7 @@ class PantryController extends Controller
      */
     public function update(Request $request, int $id): RedirectResponse
     {
-        $data = $request->validate(['expires_at' => ['present', ...$this->dateRules()]], $this->dateMessages());
+        $data = $request->validateWithBag('kitchen', ['expires_at' => ['present', ...$this->dateRules()]], $this->dateMessages());
 
         $item = Auth::user()->pantryItems()->findOrFail($id);
         $item->update($data);
@@ -86,7 +86,7 @@ class PantryController extends Controller
      */
     public function destroyMany(Request $request): RedirectResponse
     {
-        $ids = $request->validate(['ids' => ['required', 'array'], 'ids.*' => ['integer']], ['ids.required' => 'Pilih bahannya dulu.'])['ids'];
+        $ids = $request->validateWithBag('kitchen', ['ids' => ['required', 'array'], 'ids.*' => ['integer']], ['ids.required' => 'Pilih bahannya dulu.'])['ids'];
         $items = Auth::user()->pantryItems()->whereIn('id', $ids)->get();
         PantryItem::whereKey($items->modelKeys())->delete();
 

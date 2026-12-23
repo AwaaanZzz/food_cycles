@@ -729,28 +729,42 @@ class FoodCycleTest extends TestCase
             ->assertSessionHas('success');
         $this->actingAs($user)->post(route('pantry.store'), ['name' => 'Beras', 'expires_at' => now()->addMonth()->toDateString()]);
 
-        $this->actingAs($user)->get(route('pantry.index'))->assertOk()->assertSeeInOrder(['Masak dulu', 'Bayam', '1 ikat', 'besok', 'Masih aman', 'Beras']);
+        $this->actingAs($user)->get(route('pantry.index'))->assertOk()->assertSeeInOrder(['Masak dulu', 'Bayam', '1 ikat', 'besok', 'Lemari', 'Beras']);
         $this->actingAs($user)->get(route('dashboard'))->assertOk()
             ->assertSee('Bayam harus dimasak hari ini.')->assertSee('Pakai yang hampir kedaluwarsa');
     }
 
-    public function test_pantry_racks_keep_expired_items_out_of_the_pot(): void
+    public function test_kitchen_keeps_expired_items_out_of_the_pot(): void
     {
         $user = User::factory()->create();
-        $soon = $user->pantryItems()->create(['name' => 'Ayam', 'expires_at' => today()->addDays(3)]);
+        $user->pantryItems()->create(['name' => 'Ayam', 'expires_at' => today()->addDays(3)]);
         $user->pantryItems()->create(['name' => 'Susu', 'expires_at' => today()->subDay()]);
         $user->pantryItems()->create(['name' => 'Garam']);
-        $user->pantryItems()->create(['name' => 'Kecap', 'expires_at' => today()->addMonth()]);
+        $user->pantryItems()->create(['name' => 'Tomat', 'expires_at' => today()->addMonth()]);
 
         $pantry = new \App\Support\PantryRacks($user);
-        $this->assertSame(['soon', 'safe', 'undated', 'expired'], $pantry->racks()->keys()->all());
-        $this->assertSame([$soon->id], $pantry->pickedIds());
+        $this->assertSame([['Masak dulu', ['Ayam']], [null, ['Tomat']], ['Lewat tanggal', ['Susu']]], $pantry->fridge()->map(fn ($shelf) => [$shelf['title'], $shelf['items']->pluck('name')->all()])->all());
+        $this->assertSame(['Garam'], $pantry->cupboard()->pluck('name')->all());
+        $this->assertSame(['Ayam'], $pantry->soon()->pluck('name')->all());
 
         $this->actingAs($user)->get(route('pantry.index'))->assertOk()
-            ->assertSee('Ayam sebaiknya dimasak dalam 3 hari ini. Susu sudah lewat tanggal, cek dulu sebelum dipakai. 1 bahan belum punya tanggal.')
-            ->assertSeeInOrder(['Masak dulu', 'Masih aman', 'Belum ada tanggal', 'Lewat tanggal', 'Masak 1 bahan']);
+            ->assertSee('Ayam sebaiknya dimasak dalam 3 hari ini. Susu sudah lewat tanggal, cek dulu sebelum dipakai.')
+            ->assertSeeInOrder(['Masak dulu', 'Lewat tanggal', 'Ayam hampir habis masanya.', 'Lemari', 'Masak 1 bahan']);
 
-        $this->actingAs(User::factory()->create())->get(route('pantry.index'))->assertOk()->assertSee('Kulkasmu masih kosong')->assertDontSee('Pancinya kosong');
+        $this->actingAs(User::factory()->create())->get(route('pantry.index'))->assertOk()->assertSee('Kulkas dan lemarimu masih kosong.')->assertSee('Ketuk yang baru kamu beli.')->assertSee('+ Beras');
+
+        // The empty places of the first row suggest what is not in stock yet
+        $this->assertSame(['Beras', 'Kecap', 'Bawang', 'Kentang'], $pantry->missingFromCupboard()->all());
+    }
+
+    public function test_dry_food_goes_in_the_cupboard(): void
+    {
+        foreach (['Beras', 'Garam', 'Kecap manis', 'Bawang merah', 'Kentang', 'Mie telur', 'Susu bubuk', 'Susu UHT', 'Sarden kaleng', 'nori', 'Santan'] as $name) {
+            $this->assertTrue(\App\Support\PantryRacks::isDry($name), $name);
+        }
+        foreach (['Ayam', 'Daun bawang', 'Susu', 'Yogurt', 'Kacang panjang', 'Sisa rendang', 'Bawang kupas', 'Keju'] as $name) {
+            $this->assertFalse(\App\Support\PantryRacks::isDry($name), $name);
+        }
     }
 
     public function test_a_pantry_item_can_get_a_date_later(): void
@@ -762,8 +776,8 @@ class FoodCycleTest extends TestCase
         $this->assertSame(7, $item->fresh()->days_left);
         $this->assertSame('4', $item->fresh()->quantity);
 
-        $this->actingAs($user)->patch(route('pantry.update', $item->id), ['expires_at' => 'kapan-kapan'])->assertSessionHasErrors('expires_at');
-        $this->actingAs($user)->patch(route('pantry.update', $item->id), [])->assertSessionHasErrors('expires_at');
+        $this->actingAs($user)->patch(route('pantry.update', $item->id), ['expires_at' => 'kapan-kapan'])->assertSessionHasErrorsIn('kitchen', 'expires_at');
+        $this->actingAs($user)->patch(route('pantry.update', $item->id), [])->assertSessionHasErrorsIn('kitchen', 'expires_at');
         $this->actingAs($user)->patch(route('pantry.update', $item->id), ['expires_at' => ''])->assertSessionHas('success');
         $this->assertNull($item->fresh()->expires_at);
     }
@@ -776,7 +790,7 @@ class FoodCycleTest extends TestCase
         $new = ['name' => ' telur', 'quantity' => '3 Butir', 'expires_at' => today()->addDays(20)->toDateString()];
 
         $this->actingAs($user)->from(route('pantry.index'))->followingRedirects()->post(route('pantry.store'), $new)
-            ->assertSee('Telur sudah ada di rak')->assertSee('jumlahnya 2 butir, 9 hari lagi')->assertSee('jumlahnya 5 butir, 9 hari lagi');
+            ->assertSee('Telur sudah ada di dapur')->assertSee('jumlahnya 2 butir, 9 hari lagi')->assertSee('jumlahnya 5 butir, 9 hari lagi');
         $this->assertSame(2, $user->pantryItems()->count());
 
         $this->actingAs($user)->post(route('pantry.store'), $new + ['merge' => '1'])->assertSessionHas('success', '"Telur" digabung, sekarang jumlahnya 5 butir, 9 hari lagi.');
@@ -785,7 +799,7 @@ class FoodCycleTest extends TestCase
         $this->actingAs($user)->post(route('pantry.store'), $new + ['merge' => '0'])->assertSessionHas('success');
         $this->assertSame(3, $user->pantryItems()->count());
 
-        // Two that are already on the racks
+        // Two that are already in the fridge
         $this->actingAs($user)->get(route('pantry.index'))->assertSee('Telur tercatat 2 kali.');
         $this->actingAs($user)->patch(route('pantry.merge'), ['name' => 'Telur'])->assertSessionHas('success');
         $this->assertSame(['1 butir', '8 butir'], $user->pantryItems()->pluck('quantity')->all());
