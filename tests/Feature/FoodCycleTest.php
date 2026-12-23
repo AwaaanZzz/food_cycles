@@ -330,7 +330,7 @@ class FoodCycleTest extends TestCase
         $response->assertSee('Awan Kurnia');
         $response->assertSee('awan@foodcycle.id');
         $response->assertSee('Halal');
-        $response->assertSee('Data diri');
+        $response->assertSee('Nama dan email')->assertSee('Halal, tinggi protein')->assertSee('Keluar dari akun');
     }
 
     public function test_customer_can_update_profile_information(): void
@@ -338,20 +338,38 @@ class FoodCycleTest extends TestCase
         $user = User::factory()->create([
             'name' => 'Awan',
             'email' => 'awan@example.com',
+            'dietary_preferences' => ['Vegetarian'],
         ]);
 
         $response = $this->actingAs($user)->post(route('profile.update'), [
             'name' => 'Awan New Name',
             'email' => 'awan.new@example.com',
-            'dietary_preferences' => ['Vegetarian'],
-            'available_tools' => ['Air Fryer'],
         ]);
 
         $response->assertSessionHas('success');
         $user->refresh();
         $this->assertEquals('Awan New Name', $user->name);
         $this->assertEquals('awan.new@example.com', $user->email);
-        $this->assertTrue($user->hasDietaryPreference('Vegetarian'));
+        $this->assertTrue($user->hasDietaryPreference('Vegetarian')); // not in this form, so it stays
+    }
+
+    public function test_user_can_choose_a_food_character(): void
+    {
+        $user = User::factory()->create(['name' => 'awan']);
+        $first = \App\Support\Character::of($user);
+        $this->assertArrayHasKey($first, \App\Support\Character::ALL);
+        $this->assertSame($first, \App\Support\Character::of($user->fresh()));
+
+        $this->actingAs($user)->patch(route('profile.character'), ['character' => 'terong'])->assertSessionHas('success');
+        $this->assertSame('terong', \App\Support\Character::of($user->fresh()));
+        $this->actingAs($user->fresh())->get(route('profile'))->assertOk()->assertSee('value="terong" checked', false);
+
+        $this->actingAs($user)->patch(route('profile.character'), ['character' => 'huruf'])->assertSessionHas('success');
+
+        $this->actingAs($user)->patchJson(route('profile.character'), ['character' => '../rahasia'])->assertUnprocessable();
+        foreach (\App\Support\Character::ALL as $key => $who) {
+            $this->assertFileExists(resource_path("views/components/character/{$key}.blade.php"));
+        }
     }
 
     public function test_customer_can_update_password(): void
@@ -1175,6 +1193,6 @@ class FoodCycleTest extends TestCase
         foreach (['pantry.index', 'meal-plans.index', 'recipes.index', 'profile', 'dashboard'] as $page) {
             $this->actingAs($user)->get(route($page))->assertOk();
         }
-        $this->actingAs($user)->get(route('profile'))->assertSee('Hapus Akun');
+        $this->actingAs($user)->get(route('profile'))->assertSee('Hapus akun');
     }
 }

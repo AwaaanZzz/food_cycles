@@ -31,9 +31,9 @@
             </div>
         </div>
 
-        <div class="setup-door">
-            <h2 class="font-display text-[27px]/[1.1]">Ada yang perlu dijaga?</h2>
-            <p class="mt-1 text-base text-[var(--soft)]">Berlaku untuk semua resep dan menu mingguan.</p>
+        <div class="setup-door" id="setup-diets">
+            <h2 class="font-display text-[27px]/[1.1]">Pola makanmu</h2>
+            <p class="mt-1 text-base text-[var(--soft)]">Pilih yang perlu dijaga. Berlaku untuk semua resep dan menu mingguan.</p>
             <div class="setup-magnets">
                 @foreach(KitchenSetup::DIETS as $name => $diet)
                     <label class="setup-diet">

@@ -10,6 +10,7 @@
 @import './pantry.css';
 @import './week.css';
 @import './windows.css';
+@import './profile.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';

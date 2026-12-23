@@ -260,7 +260,7 @@
 
                 <div class="text-base/normal">
                     <p><span class="font-bold">Pola makanmu:</span> {{ \Illuminate\Support\Str::lower(implode(', ', $user->dietary_preferences ?: ['umum'])) }}</p>
-                    <button type="button" class="kitchen-link min-h-11 text-base!" @click="$store.app.showPrefsModal = true">Ubah preferensi</button>
+                    <button type="button" class="kitchen-link min-h-11 text-base!" @click="$store.app.showPrefsModal = true">Ubah pola makan dan alat</button>
                 </div>
             </aside>
 

@@ -65,6 +65,7 @@ Route::middleware('auth')->group(function () {
     // Customer Profile Dashboard & Account Settings
     Route::get('/profile', [AuthController::class, 'profile'])->name('profile');
     Route::post('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
+    Route::patch('/profile/character', [AuthController::class, 'updateCharacter'])->name('profile.character');
     Route::post('/profile/password', [AuthController::class, 'updatePassword'])->name('profile.password');
 
     // Dietary & Cooking Tools Preferences
