@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Tests\TestCase;
 
 class FoodCycleTest extends TestCase
@@ -400,6 +401,47 @@ class FoodCycleTest extends TestCase
         $response->assertRedirect(route('dashboard'));
         $response->assertSessionHas('error');
         $this->assertSame(0, Recipe::count());
+    }
+
+    public function test_overloaded_gemini_is_asked_once_more_after_a_pause(): void
+    {
+        Sleep::fake();
+        config(['services.gemini.api_key' => 'test-key']);
+        $busy = Http::response(['error' => ['message' => 'This model is currently experiencing high demand.']], 503);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence([$busy, $busy, $busy, Http::response($this->geminiReply($this->sampleRecipe()))])]);
+
+        $this->actingAs(User::factory()->create())->post(route('assistant.fcai'), ['ingredients' => 'telur, tempe'])->assertSessionHas('success');
+
+        Http::assertSentCount(4);
+        Sleep::assertSleptTimes(1);
+        $this->assertSame(1, Recipe::count());
+    }
+
+    public function test_gemini_that_stays_overloaded_gets_a_clear_message(): void
+    {
+        Sleep::fake();
+        config(['services.gemini.api_key' => 'test-key']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['error' => ['message' => 'This model is currently experiencing high demand.']], 503)]);
+
+        $this->actingAs(User::factory()->create())->from(route('dashboard'))->post(route('assistant.fcai'), ['ingredients' => 'telur, tempe'])
+            ->assertRedirect(route('dashboard'))
+            ->assertSessionHas('error', fn ($message) => str_contains($message, 'Server Gemini sedang ramai'));
+
+        Http::assertSentCount(6);
+        $this->assertSame(0, Recipe::count());
+    }
+
+    public function test_other_gemini_errors_are_not_repeated(): void
+    {
+        Sleep::fake();
+        config(['services.gemini.api_key' => 'test-key']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['error' => ['message' => 'Quota exceeded']], 429)]);
+
+        $this->actingAs(User::factory()->create())->from(route('dashboard'))->post(route('assistant.fcai'), ['ingredients' => 'telur, tempe'])
+            ->assertSessionHas('error', fn ($message) => str_contains($message, 'Kuota Gemini'));
+
+        Http::assertSentCount(3);
+        Sleep::assertNeverSlept();
     }
 
     public function test_fbpb_failure_shows_error_and_does_not_keep_photo(): void

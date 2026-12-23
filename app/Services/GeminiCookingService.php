@@ -7,10 +7,17 @@ use Exception;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 use RuntimeException;
 
 class GeminiCookingService
 {
+    /** HTTP status Gemini answers with when a model has too much traffic. Usually over within minutes. */
+    protected const BUSY = 503;
+
+    /** Pause before asking the overloaded models once more. */
+    protected const BUSY_WAIT_SECONDS = 5;
+
     protected string $apiKey;
     protected string $model;
     protected string $baseUrl;
@@ -439,6 +446,10 @@ PROMPT;
      */
     protected function friendlyError(Exception $e): string
     {
+        if ($e->getCode() === self::BUSY) {
+            return 'Server Gemini sedang ramai. Tunggu 1–2 menit, lalu coba lagi.';
+        }
+
         $msg = $e->getMessage();
         if (str_contains($msg, 'Unable to process input image')) {
             return 'Foto tidak dapat dibaca oleh AI. Coba unggah foto lain yang lebih jelas (JPG/PNG).';
@@ -522,40 +533,60 @@ PROMPT;
 
     /**
      * Execute HTTP POST call to Gemini API endpoint with model fallback.
+     * When models are overloaded (503), wait a moment and give those one more chance.
      */
     protected function sendGeminiRequest(array $payload): array
     {
-        $modelsToTry = array_values(array_unique(array_filter(array_merge([$this->model], $this->fallbackModels))));
-        $lastException = null;
+        $models = array_values(array_unique(array_filter(array_merge([$this->model], $this->fallbackModels))));
 
-        foreach ($modelsToTry as $model) {
-            // API key is sent as a header (not in the URL) so it never ends up in logs or exception messages
-            $url = "{$this->baseUrl}/models/{$model}:generateContent";
-            try {
-                $response = Http::timeout(45)
-                    ->withHeaders([
-                        'Content-Type' => 'application/json',
-                        'x-goog-api-key' => $this->apiKey,
-                    ])
-                    ->post($url, $payload);
+        for ($round = 1; ; $round++) {
+            $busy = [];
+            $lastException = null;
 
-                if ($response->successful()) {
-                    $json = $response->json();
-                    $json['_model_used'] = $model;
-                    return $json;
+            foreach ($models as $model) {
+                try {
+                    return $this->askModel($model, $payload);
+                } catch (Exception $e) {
+                    Log::warning("Gemini model [{$model}] gagal: {$e->getMessage()}");
+                    $lastException = $e;
+                    if ($e->getCode() === self::BUSY) {
+                        $busy[$model] = $e;
+                    }
                 }
-
-                $errorBody = $response->json();
-                $message = $errorBody['error']['message'] ?? $response->body();
-                $lastException = new Exception("Gemini API Error ({$response->status()} dengan model {$model}): {$message}");
-                Log::warning("Gemini model [{$model}] gagal: {$message}. Mencoba model cadangan berikutnya...");
-            } catch (Exception $e) {
-                $lastException = $e;
-                Log::warning("Gemini model [{$model}] exception: " . $e->getMessage());
             }
+
+            if (!$busy || $round === 2) {
+                // Being overloaded is the most useful thing to tell the user, whatever the other models said
+                throw end($busy) ?: $lastException;
+            }
+
+            // On Windows the waiting counts towards PHP's time limit, so start a new one for the second round
+            set_time_limit(120);
+            Sleep::for(self::BUSY_WAIT_SECONDS)->seconds();
+            $models = array_keys($busy);
+        }
+    }
+
+    /**
+     * One request to one model. Throws with the HTTP status as exception code when Gemini refuses it.
+     */
+    protected function askModel(string $model, array $payload): array
+    {
+        // API key is sent as a header (not in the URL) so it never ends up in logs or exception messages
+        $response = Http::timeout(45)
+            ->withHeaders([
+                'Content-Type' => 'application/json',
+                'x-goog-api-key' => $this->apiKey,
+            ])
+            ->post("{$this->baseUrl}/models/{$model}:generateContent", $payload);
+
+        if ($response->successful()) {
+            return (array) $response->json() + ['_model_used' => $model];
         }
 
-        throw $lastException ?? new Exception("Semua model Gemini gagal dihubungi.");
+        $message = $response->json('error.message') ?? $response->body();
+
+        throw new Exception("Gemini API Error ({$response->status()} dengan model {$model}): {$message}", $response->status());
     }
 
     /**
