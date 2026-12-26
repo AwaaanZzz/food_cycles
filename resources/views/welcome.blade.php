@@ -5,25 +5,21 @@
 @section('shell', 'guest')
 
 @section('guest_header')
-    <x-glass-header :sticky="true" :mascot="true">
+    <x-glass-header :sticky="true" :mascot="true" tone="busy">
         <a href="{{ route('login') }}" class="guest-link inline-flex min-h-11 items-center px-3.5 text-base">Masuk</a>
         <a href="{{ route('register') }}" class="glass-cta hidden sm:inline-flex">Daftar gratis</a>
     </x-glass-header>
 @endsection
 
 @section('content')
-{{-- For people of all ages: photos of real food, plain words, one thing per section. Drawings are kept for the pages after login.
-     Photos: Unsplash License, names in the footer. Styles: resources/css/landing.css --}}
+{{-- One long table in the morning light, from the raw ingredients to the empty plate at the end. The same table as the login
+     and register pages: light through the window, a checked cloth, photos of real food without their background.
+     Photos: Unsplash License, names in the footer. Styles: resources/css/landing.css, pictures: public/images/meja --}}
 @php
+    $table = fn (string $name) => asset("images/meja/{$name}.webp");
     $foods = ['nasi' => 'Nasi', 'telur' => 'Telur', 'tomat' => 'Tomat', 'tempe' => 'Tempe', 'tahu' => 'Tahu', 'sawi' => 'Sawi', 'cabai' => 'Cabai', 'wortel' => 'Wortel'];
-    $week = ['Senin' => 'Tumis buncis', 'Selasa' => 'Soto ayam', 'Rabu' => 'Ikan bakar', 'Kamis' => 'Lotek', 'Jumat' => 'Ayam goreng', 'Sabtu' => 'Nasi goreng', 'Minggu' => 'Nasi Padang']; // photos: images/menu
     $picked = ['nasi', 'telur', 'cabai']; // chosen before anyone taps; same result as the first recipe in fridge-demo.js
-
-    $ways = [
-        ['tahu-gejrot', 'Tahu goreng dengan sambal, cabai, dan bawang di meja kayu', 'Dari bahan yang ada', 'Tulis bahan dan alat masak yang kamu punya. Resepnya menyesuaikan.'],
-        ['pasar', 'Pembeli dan penjual sayur di pasar', 'Dari uang belanja', 'Tulis batasnya, misalnya Rp&nbsp;15.000. Bahan dan porsinya diatur supaya cukup.'],
-        ['nasi-goreng', 'Sepiring nasi goreng', 'Dari foto makanan', 'Foto makanan yang kamu suka, lalu dapatkan cara membuatnya di rumah.'],
-    ];
+    $week = ['Senin' => 'Tahu gejrot', 'Selasa' => 'Soto ayam', 'Rabu' => 'Sate ayam', 'Kamis' => 'Tumis buncis', 'Jumat' => 'Ayam goreng', 'Sabtu' => 'Nasi goreng', 'Minggu' => 'Nasi Padang'];
 
     $questions = [
         ['Apakah FoodCycle gratis?', 'Ya, gratis. Kamu hanya perlu membuat akun dengan email atau akun Google.'],
@@ -32,34 +28,43 @@
         ['Dari mana perkiraan harganya?', 'Dihitung oleh AI dari harga pasar pada umumnya, jadi harga di tempatmu bisa sedikit berbeda.'],
     ];
 @endphp
-<div class="land bg-white text-ink dark:bg-night dark:text-slate-50">
+<div class="land" style="--window: url('{{ $table('jendela') }}')">
+    {{-- Dark mode: only what is fully opaque stays, so the soft shadow in the pictures goes (see landing.css) --}}
+    <svg class="absolute size-0" aria-hidden="true">
+        <filter id="land-cutout" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncA type="linear" slope="3.4" intercept="-2.4"/></feComponentTransfer></filter>
+    </svg>
 
-    <!-- Hero -->
-    <section data-ground="dark" class="land-hero">
-        <img src="{{ asset('images/depan/mi-goreng.jpg') }}" alt="Sepiring mi goreng dengan kerupuk, acar, dan cabai merah" class="land-hero-photo" fetchpriority="high">
-        <div class="guest-wrap relative empty:hidden"><x-flash /></div>
-        <div class="guest-wrap relative">
-            <div class="land-hero-text">
-                <h1>Masak enak dari bahan yang ada di rumah</h1>
-                <p>Tulis bahan yang tersisa di dapur. FoodCycle membuatkan resepnya, lengkap dengan cara memasak dan perkiraan biayanya.</p>
-                <div class="mt-8 flex flex-wrap items-center gap-3.5">
-                    <a href="{{ route('register') }}" class="btn-sun min-h-14">Daftar gratis</a>
-                    <a href="#coba" class="land-ghost">Lihat contohnya</a>
-                </div>
-            </div>
+    {{-- The first two sections share one cloth: the cooked dish lies on its upper half, the recipe on the lower half --}}
+    <div class="land-table" data-ground="busy">
+        <div class="land-light" aria-hidden="true"></div>
+        <div class="land-serve">
+            <img src="{{ $table('kain') }}" alt="" class="land-cloth">
+            <img src="{{ $table('papan') }}" srcset="{{ $table('papan-hp') }} 900w, {{ $table('papan') }} 1480w" sizes="(min-width: 64rem) calc(35vw + 400px), 560px"
+                 alt="Sepiring mi goreng dengan kerupuk dan acar di atas talenan kayu, di sebelahnya cabai merah dan bawang putih" class="land-board" fetchpriority="high">
+            <p class="land-card land-dish" aria-hidden="true"><b>Mi goreng sayur</b>20 menit, sekitar Rp&nbsp;15.000</p>
         </div>
-    </section>
+        <div class="land-light is-over" aria-hidden="true"></div>
 
-    <!-- Try it: the recipe follows the ingredients -->
-    <section id="coba" data-ground="theme" class="guest-wrap land-part" x-data="fridgeDemo(@js($picked))">
-        <h2>Coba dulu, tidak perlu daftar</h2>
-        <p class="land-lead">Ketuk bahan yang ada di rumahmu.</p>
-        <div class="land-try">
+        <!-- Hero -->
+        <section class="land-hero guest-wrap">
+            <div class="empty:hidden"><x-flash /></div>
+            <h1>Masak enak dari bahan yang ada di rumah</h1>
+            <p>Tulis bahan yang tersisa di dapur. FoodCycle membuatkan resepnya, lengkap dengan cara memasak dan perkiraan biayanya.</p>
+            <div class="mt-8 flex flex-wrap items-center gap-3 sm:gap-3.5">
+                <a href="{{ route('register') }}" class="btn-sun min-h-14 max-sm:px-5">Daftar gratis</a>
+                <a href="#coba" class="land-ghost max-sm:px-4">Lihat contohnya</a>
+            </div>
+        </section>
+
+        <!-- Try it: the recipe follows the ingredients -->
+        <section id="coba" class="guest-wrap land-try" x-data="fridgeDemo(@js($picked))">
             <div>
-                <div class="land-foods" role="group" aria-label="Bahan yang ada di rumah">
+                <h2>Coba dulu, <span class="whitespace-nowrap">tidak perlu daftar</span></h2>
+                <p class="land-lead">Ketuk bahan yang ada di rumahmu.</p>
+                <div class="land-bowls" role="group" aria-label="Bahan yang ada di rumah">
                     @foreach($foods as $key => $label)
                         <button type="button" @click="toggle('{{ $key }}')" aria-pressed="{{ in_array($key, $picked) ? 'true' : 'false' }}" :aria-pressed="has('{{ $key }}') ? 'true' : 'false'">
-                            <img src="{{ asset("images/bahan/{$key}.jpg") }}" alt="" width="420" height="420" loading="lazy">
+                            <span class="land-bowl"><img src="{{ $table("mangkuk-{$key}") }}" alt="" width="340" height="340" loading="lazy"></span>
                             <span>{{ $label }}</span>
                         </button>
                     @endforeach
@@ -67,11 +72,11 @@
                 <p class="land-note">Delapan bahan ini hanya contoh. Setelah daftar, kamu bisa menulis bahan apa saja.</p>
             </div>
 
-            <div class="land-recipe" data-ground="dark" aria-live="polite">
+            <div class="land-recipe" aria-live="polite">
                 <div x-show="recipe">
                     <div class="land-used" aria-hidden="true">
                         @foreach($foods as $key => $label)
-                            <img src="{{ asset("images/bahan/{$key}.jpg") }}" alt="" width="420" height="420" x-show="recipe?.keys.includes('{{ $key }}')" @if(!in_array($key, $picked)) style="display: none" @endif>
+                            <span class="land-bowl" x-show="recipe?.keys.includes('{{ $key }}')" @if(!in_array($key, $picked)) style="display: none" @endif><img src="{{ $table("mangkuk-{$key}") }}" alt="" width="340" height="340"></span>
                         @endforeach
                     </div>
                     <h3 x-text="recipe?.name">Nasi goreng telur pedas</h3>
@@ -81,81 +86,113 @@
                 </div>
                 <div x-show="!recipe" x-cloak>
                     <h3>Ada apa di dapurmu?</h3>
-                    <p class="land-step">Ketuk dua atau tiga foto bahan. Resepnya langsung muncul di sini.</p>
+                    <p class="land-step">Ketuk dua atau tiga mangkuk bahan. Resepnya langsung muncul di sini.</p>
                     <button type="button" class="land-ghost mt-6" @click="picked = ['nasi', 'telur']">Pakai nasi dan telur</button>
                 </div>
                 <a href="{{ route('register') }}" class="btn-sun" x-show="recipe">Daftar dan lihat resepnya</a>
             </div>
-        </div>
-    </section>
+        </section>
+    </div>
 
-    <!-- Three ways -->
-    <section data-ground="theme" class="bg-ice dark:bg-night-ice">
+    <!-- Three ways: what you have in your hand -->
+    <section class="land-sheet" data-ground="busy">
+        <div class="land-light" aria-hidden="true"></div>
         <div class="guest-wrap land-part">
             <h2>Tiga cara mendapat resep</h2>
             <p class="land-lead">Pilih yang paling cocok dengan keadaan dapurmu hari ini.</p>
             <div class="land-ways">
-                @foreach($ways as [$photo, $alt, $title, $text])
-                    <article>
-                        <img src="{{ asset("images/depan/{$photo}.jpg") }}" alt="{{ $alt }}" loading="lazy" width="1344" height="896">
-                        <h3>{{ $title }}</h3>
-                        <p>{!! $text !!}</p>
-                    </article>
-                @endforeach
+                <article>
+                    <div class="land-thing" aria-hidden="true">
+                        <div class="land-note-page">Sisa di rumah:<br>nasi 1 piring<br>telur 2 butir<br>cabai 5<br>sawi seikat</div>
+                    </div>
+                    <h3>Dari bahan yang ada</h3>
+                    <p>Tulis bahan dan alat masak yang kamu punya. Resepnya menyesuaikan.</p>
+                </article>
+                <article>
+                    <div class="land-thing" aria-hidden="true">
+                        <div class="land-slip">
+                            <dl>
+                                <div><dt>Tempe 1 papan</dt><dd>5.000</dd></div>
+                                <div><dt>Kangkung 1 ikat</dt><dd>3.000</dd></div>
+                                <div><dt>Cabai, bawang</dt><dd>4.000</dd></div>
+                                <div><dt>Jumlah</dt><dd>12.000</dd></div>
+                                <div><dt>Uang belanja</dt><dd>15.000</dd></div>
+                                <div><dt>Masih sisa</dt><dd>3.000</dd></div>
+                            </dl>
+                        </div>
+                    </div>
+                    <h3>Dari uang belanja</h3>
+                    <p>Tulis batasnya, misalnya Rp&nbsp;15.000. Bahan dan porsinya diatur supaya cukup.</p>
+                </article>
+                <article>
+                    <div class="land-thing is-photo" aria-hidden="true">
+                        <img src="{{ $table('nasi-goreng') }}" alt="" loading="lazy">
+                        <div class="land-phone"><i><img src="{{ $table('nasi-goreng') }}" alt="" loading="lazy"></i></div>
+                    </div>
+                    <h3>Dari foto makanan</h3>
+                    <p>Foto makanan yang kamu suka, lalu dapatkan cara membuatnya di rumah.</p>
+                </article>
             </div>
         </div>
     </section>
 
-    <!-- What else it does: a week of food, what goes off first, what to buy -->
-    <section data-ground="theme" class="guest-wrap land-part">
-        <h2>Urusan dapur jadi lebih teratur</h2>
+    <!-- A week of food on a long runner -->
+    <section class="land-week" data-ground="busy">
+        <div class="land-light" aria-hidden="true"></div>
+        <div class="guest-wrap">
+            <h2>Menu seminggu sekali atur</h2>
+            <p class="land-lead">Tujuh hari disusun dalam satu anggaran, jadi tidak bingung lagi mau masak apa.</p>
+        </div>
+        <div class="land-runner">
+            <picture>
+                <source media="(min-width: 64rem)" srcset="{{ $table('taplak-panjang') }}">
+                <img src="{{ $table('kain-penuh') }}" alt="" loading="lazy">
+            </picture>
+            <ol>
+                @foreach($week as $day => $menu)
+                    <li class="is-{{ Str::slug($menu) }}"><img src="{{ $table('menu-'.Str::slug($menu)) }}" alt="" loading="lazy"><p class="land-card"><b>{{ $day }}</b>{{ $menu }}</p></li>
+                @endforeach
+            </ol>
+        </div>
+    </section>
 
-        <div class="land-help">
-            <article>
-                <h3>Menu seminggu sekali atur</h3>
-                <p>Tujuh hari disusun dalam satu anggaran, jadi tidak bingung lagi mau masak apa.</p>
-                <ol class="land-week">
-                    @foreach($week as $day => $menu)
-                        <li><img src="{{ asset('images/menu/'.Str::slug($menu).'.jpg') }}" alt="" width="360" height="480" loading="lazy"><b>{{ $day }}</b><span>{{ $menu }}</span></li>
-                    @endforeach
-                </ol>
-            </article>
-
-            <article>
-                <h3>Bahan tidak sempat busuk</h3>
-                <p>Catat isi kulkas dan tanggalnya. FoodCycle mengingatkan mana yang harus dimasak lebih dulu.</p>
-                <div class="land-stock">
-                    <img src="{{ asset('images/depan/sayur.jpg') }}" alt="Pare, timun, cabai, dan wortel di keranjang" width="1344" height="896" loading="lazy">
-                    {{-- Signs like the price signs on a market stall; x and y = where the stick goes in --}}
-                    <ul>
-                        @foreach([['Pare', 'Besok', 31, 33, 'is-now'], ['Timun', '3 hari lagi', 79, 36, 'is-soon'], ['Cabai', '5 hari lagi', 21, 88, ''], ['Wortel', '12 hari lagi', 65, 84, '']] as [$name, $left, $x, $y, $state])
-                            <li class="{{ $state }}" style="left: {{ $x }}%; top: {{ $y }}%">{{ $name }} <b>{{ $left }}</b></li>
-                        @endforeach
-                    </ul>
-                </div>
-            </article>
-
-            <article>
-                <h3>Daftar belanja dikirim ke WhatsApp</h3>
-                <p>Bahan yang kurang dikumpulkan jadi satu daftar. Tinggal dibuka saat di pasar.</p>
-                <div class="land-shop">
-                    <img src="{{ asset('images/depan/belanja.jpg') }}" alt="Pembeli dan penjual di pasar" width="1134" height="1059" loading="lazy">
-                    <div class="land-chat">
-                        <b>Belanja minggu ini</b>
-                        <ul>
-                            <li>Ayam, 1 ekor</li>
-                            <li>Ikan kembung, 1 kilo</li>
-                            <li>Buncis, setengah kilo</li>
-                            <li>Bawang merah, 2 ons</li>
-                        </ul>
-                    </div>
-                </div>
-            </article>
+    <!-- What goes off first, and what to buy -->
+    <section class="land-checks" data-ground="busy">
+        <div class="land-stock">
+            <img src="{{ asset('images/depan/sayur.jpg') }}" alt="Pare, timun, cabai, dan wortel di keranjang" width="1344" height="896" loading="lazy">
+            {{-- Signs like the price signs on a market stall; x and y = where the stick goes in --}}
+            <ul>
+                @foreach([['Pare', 'Besok', 31, 33, 'is-now'], ['Timun', '3 hari lagi', 79, 36, 'is-soon'], ['Cabai', '5 hari lagi', 21, 88, ''], ['Wortel', '12 hari lagi', 65, 84, '']] as [$name, $left, $x, $y, $state])
+                    <li class="{{ $state }}" style="left: {{ $x }}%; top: {{ $y }}%">{{ $name }} <b>{{ $left }}</b></li>
+                @endforeach
+            </ul>
+        </div>
+        <div class="land-say">
+            <h2>Bahan tidak sempat busuk</h2>
+            <p>Catat isi kulkas dan tanggalnya. FoodCycle mengingatkan mana yang harus dimasak lebih dulu.</p>
+        </div>
+        <div class="land-say">
+            <h2>Daftar belanja dikirim ke WhatsApp</h2>
+            <p>Bahan yang kurang dikumpulkan jadi satu daftar. Tinggal dibuka saat di pasar.</p>
+        </div>
+        <div class="land-shop">
+            <img src="{{ asset('images/depan/pasar.jpg') }}" alt="Pembeli dan penjual sayur di pasar" width="1344" height="896" loading="lazy">
+            <div class="land-chat">
+                <b>Belanja minggu ini</b>
+                <ul>
+                    <li>Ayam, 1 ekor</li>
+                    <li>Tahu, 10 potong</li>
+                    <li>Buncis, setengah kilo</li>
+                    <li>Bawang merah, 2 ons</li>
+                </ul>
+                <small aria-hidden="true">07.12<svg viewBox="0 0 19 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m1 6 3.4 3.6L11.6 1M7.4 8.4l1.2 1.2L15.8 1"/></svg></small>
+            </div>
         </div>
     </section>
 
     <!-- Questions -->
-    <section data-ground="theme" class="bg-ice dark:bg-night-ice">
+    <section class="land-sheet is-turned" data-ground="busy">
+        <div class="land-light" aria-hidden="true"></div>
         <div class="guest-wrap land-part land-ask">
             <h2>Yang sering ditanyakan</h2>
             <div>
@@ -169,13 +206,17 @@
         </div>
     </section>
 
-    <!-- Closing -->
-    <section data-ground="dark" class="land-end">
-        <img src="{{ asset('images/depan/sate.jpg') }}" alt="" loading="lazy">
-        <div class="guest-wrap relative">
-            <h2>Masak yang ada dulu, belanja belakangan</h2>
+    <!-- Closing: your own plate is still empty -->
+    <section class="land-end" data-ground="busy" style="--cloth: url('{{ $table('kain-penuh') }}')">
+        <div aria-hidden="true">
+            @foreach(['tahu-gejrot', 'soto-ayam', 'sate-ayam', 'ayam-goreng', 'nasi-padang', 'tumis-buncis'] as $dish)
+                <img src="{{ $table("menu-{$dish}") }}" alt="" loading="lazy" class="is-{{ $dish }}">
+            @endforeach
+        </div>
+        <div class="land-plate">
+            <h2>Masak yang ada dulu, <span>belanja belakangan</span></h2>
             <p>Daftarnya gratis dan bisa langsung memakai akun Google.</p>
-            <a href="{{ route('register') }}" class="btn-sun mt-7 min-h-14">Daftar gratis</a>
+            <a href="{{ route('register') }}" class="btn-sun min-h-14">Daftar gratis</a>
         </div>
     </section>
 

@@ -53,10 +53,10 @@
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="{{ asset('images/mascot.png') }}">
 
-    <!-- Google Fonts: Plus Jakarta Sans (text), Lilita One (headings on guest pages and the dashboard) -->
+    <!-- Google Fonts: Plus Jakarta Sans (text), Lilita One (headings after login), Patrick Hand (the note on the landing page) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Patrick+Hand&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Styles & Scripts via Vite -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
