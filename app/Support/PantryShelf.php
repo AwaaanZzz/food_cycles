@@ -97,7 +97,7 @@ class PantryShelf
     public function summary(): string
     {
         if ($this->stock->isEmpty()) {
-            return 'Rakmu masih kosong, jadi ketuk saja bahan yang ada di dapur.';
+            return 'Stokmu masih kosong, jadi ketuk saja bahan yang ada di dapur.';
         }
 
         [$today, $later] = $this->stock->filter->isSoon()->partition(fn (PantryItem $item) => $item->days_left <= 1);

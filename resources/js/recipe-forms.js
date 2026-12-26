@@ -2,6 +2,8 @@
 
 import { cookHere } from './cooking';
 
+const phone = window.matchMedia('(max-width: 39.99rem)'); // here the stock is in the form, not in the stall
+
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 // Shrink big phone photos before upload: faster upload, faster AI, less quota
@@ -58,6 +60,11 @@ export default ({ stock = [], soon = [], mode = 'FCAI', picked = [], budget = 25
     },
 
     // ---------- Ingredients ----------
+    get hint() {
+        if (this.picked.length) return 'Ketik bahan lain';
+        return phone.matches ? 'Ketik bahan, atau pilih di bawah' : 'Ketuk bahan di rak, atau ketik di sini';
+    },
+
     has(name) {
         return this.picked.some((other) => same(other, name));
     },
@@ -172,7 +179,8 @@ export default ({ stock = [], soon = [], mode = 'FCAI', picked = [], budget = 25
         this.$refs.card.style.minHeight = `${this.$refs.card.offsetHeight}px`; // keep the page from jumping
         this.busy = true;
         this.$nextTick(() => {
-            this.$refs.cooking.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            // On phones the card is higher than the screen, and the pot is in the middle of it
+            this.$refs.cooking.scrollIntoView({ behavior: 'smooth', block: phone.matches ? 'center' : 'nearest' });
             cookHere(this.$refs.cooking, this.foods);
         });
     },
@@ -191,7 +199,7 @@ export default ({ stock = [], soon = [], mode = 'FCAI', picked = [], budget = 25
         if (this.mode === 'FCAI') {
             this.add(this.word); // a word that was typed but not confirmed still counts
             const text = this.picked.join(', ');
-            if (!text) return 'Ketuk bahan di rak, atau ketik satu bahan dulu.';
+            if (!text) return 'Pilih atau ketik satu bahan dulu.';
             this.$refs.ingredients.value = text;
             if (text.length > 500) return 'Bahannya terlalu banyak. Hapus beberapa dulu.';
         }

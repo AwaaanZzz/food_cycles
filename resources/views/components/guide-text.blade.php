@@ -11,7 +11,7 @@
         @case(1)
             <h2>Pilih cara masaknya</h2>
             <ul>
-                @foreach(['bahan' => ['Dari bahan', 'Ketuk yang ada di rak.'], 'anggaran' => ['Dari anggaran', 'Tulis batas belanjanya.'], 'foto' => ['Dari foto', 'Kirim foto makanan yang mau kamu tiru.']] as $way => [$label, $text])
+                @foreach(['bahan' => ['Dari bahan', 'Ketuk yang ada di dapur.'], 'anggaran' => ['Dari anggaran', 'Tulis batas belanjanya.'], 'foto' => ['Dari foto', 'Kirim foto makanan yang mau kamu tiru.']] as $way => [$label, $text])
                     <li><a href="{{ route('dashboard', ['cara' => $way]) }}"><b>{{ $label }}</b>{{ $text }}</a></li>
                 @endforeach
             </ul>

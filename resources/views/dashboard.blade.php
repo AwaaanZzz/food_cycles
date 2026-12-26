@@ -20,6 +20,9 @@
     $levels = ['Sangat Mudah & Cepat' => 'Mudah dan cepat', 'Sedang' => 'Sedang', 'Kreatif' => 'Kreatif'];
     $meals = ['Sarapan' => 'Pagi', 'Makan Siang' => 'Siang', 'Makan Malam' => 'Malam', 'Menu Harian' => 'Seharian'];
 
+    $stock = $shelf->items();
+    $stockLink = $shelf->stock->isEmpty() ? 'Catat stok dapur' : ($shelf->hiddenCount() ? 'Lihat ' . $shelf->hiddenCount() . ' bahan lain' : 'Kelola stok dapur');
+
     $note = '<span class="font-normal text-[var(--soft)]">(boleh kosong)</span>';
     $dashed = 'border-t-2 border-dashed border-[#9db1cc]';
 @endphp
@@ -35,7 +38,7 @@
         'words' => \App\Support\FoodArt::words(),
      ]))">
 
-    <!-- The open fridge: what to cook first, the stock, and the recipe forms -->
+    <!-- The market stall: what to cook first, the stock, and the recipe forms -->
     <section data-ground="dark" class="wall pt-[84px] text-white">
         <div class="guest-wrap empty:hidden"><x-flash /></div>
 
@@ -44,35 +47,23 @@
                 <div>
                     <h1 class="home-title">Mau masak apa hari ini, {{ $firstName }}?</h1>
                     <p class="mt-4 max-w-[31em] text-[18px]/[1.55] text-[#e4eefc]">{{ $greeting }}. {{ $shelf->summary() }}</p>
-                    <div class="mt-3.5 empty:hidden">
-                        @if($shelf->stock->isEmpty())
-                            <a href="{{ route('pantry.index') }}" class="inline-flex min-h-11 items-center font-bold underline underline-offset-5">Catat stok dapur</a>
-                        @elseif($shelf->soonNames())
+                    <div class="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-1 max-sm:hidden">
+                        @if($shelf->soonNames())
                             <button type="button" class="home-soon" @click="useSoon()">Pakai yang hampir kedaluwarsa</button>
                         @endif
+                        <a href="{{ route('pantry.index') }}" class="inline-flex min-h-11 items-center font-bold underline underline-offset-5">{{ $stockLink }}</a>
                     </div>
                 </div>
 
-                <div class="stock" role="group" aria-label="Ketuk bahan untuk memakainya">
-                    @foreach($shelf->items()->chunk(4) as $row)
-                        <div class="stock-row">
+                <!-- At most eight crates, however much there is in stock. Phones have them in the form, see .stock-picks. -->
+                <div class="stall" role="group" aria-label="Ketuk bahan untuk memakainya">
+                    @foreach($stock->chunk(4) as $row)
+                        <div class="stall-row">
                             @foreach($row as $item)
-                                <button type="button" @class(['stock-item', 'is-missing' => !$item['owned']]) data-name="{{ $item['name'] }}" title="{{ $item['name'] }}" @click="toggle(@js($item['name']))"
-                                        aria-pressed="false" :aria-pressed="has(@js($item['name'])) ? 'true' : 'false'">
-                                    <span class="stock-art"><x-dynamic-component :component="'food.' . $item['art']" /></span>
-                                    <span class="stock-lip" data-ground="theme">
-                                        <span class="stock-tag">
-                                            <span class="stock-name">{{ $item['name'] }}</span>
-                                            @if($item['note'])<span class="stock-note {{ $item['soon'] ? 'is-soon' : '' }}" @if(!$item['owned']) x-text="has(@js($item['name'])) ? 'perlu dibeli' : 'belum punya'" @endif>{{ $item['note'] }}</span>@endif
-                                        </span>
-                                    </span>
-                                </button>
+                                <x-stock-item :item="$item" />
                             @endforeach
                         </div>
                     @endforeach
-                    @if($shelf->stock->isNotEmpty())
-                        <a href="{{ route('pantry.index') }}" class="stock-more" data-ground="theme">{{ $shelf->hiddenCount() ? 'Lihat ' . $shelf->hiddenCount() . ' bahan lain' : 'Kelola stok dapur' }}</a>
-                    @endif
                 </div>
             </div>
 
@@ -94,7 +85,7 @@
                         <input type="hidden" name="ingredients" x-ref="ingredients" :value="picked.join(', ')" value="{{ old('ingredients') }}">
 
                         <div>
-                            <label class="cook-label" for="word">Bahan</label>
+                            <label class="cook-label" for="word">Bahan<span class="sm:hidden"> yang mau dimasak</span></label>
                             <div class="relative mt-[7px]" @click.outside="open = false">
                                 <div class="cook-basket" @click.self="$refs.word.focus()">
                                     <template x-for="name in picked" :key="name.toLowerCase()">
@@ -106,7 +97,7 @@
                                     <input type="text" id="word" x-ref="word" x-model="word" autocomplete="off" maxlength="100"
                                            role="combobox" aria-autocomplete="list" aria-controls="hits" aria-expanded="false" :aria-expanded="open && hits.length ? 'true' : 'false'"
                                            :aria-activedescendant="open && hits.length ? 'hit-' + active : null" aria-describedby="word-error"
-                                           :placeholder="picked.length ? 'Ketik bahan lain' : 'Ketuk bahan di rak, atau ketik di sini'" placeholder="Ketik bahan"
+                                           :placeholder="hint" placeholder="Ketik bahan"
                                            @input="typed()" @focus="open = true" @blur="open = false"
                                            @keydown.enter.prevent="choose()" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)" @keydown.escape="open = false"
                                            @keydown.backspace="if (!word && picked.length) remove(picked.at(-1))">
@@ -122,6 +113,19 @@
                             </div>
                             <p class="cook-error" id="word-error" role="alert" x-show="problem" x-cloak x-text="problem"></p>
                             @error('ingredients')<p class="cook-error" x-show="!problem">{{ $message }}</p>@enderror
+
+                            <div class="stock-picks">
+                                <div class="flex flex-wrap items-center justify-between gap-x-3">
+                                    <span class="cook-label">{{ $shelf->stock->isEmpty() ? 'Biasanya ada di dapur' : 'Isi dapurmu' }}</span>
+                                    <a href="{{ route('pantry.index') }}" class="kitchen-link inline-flex min-h-11 items-center">{{ $stockLink }}</a>
+                                </div>
+                                @if($shelf->soonNames())
+                                    <button type="button" class="home-soon" @click="useSoon()">Pakai yang hampir kedaluwarsa</button>
+                                @endif
+                                <div class="stock-grid" role="group" aria-label="Ketuk bahan untuk memakainya">
+                                    @foreach($stock as $item)<x-stock-item :item="$item" />@endforeach
+                                </div>
+                            </div>
                         </div>
 
                         <fieldset class="min-w-0">
@@ -231,7 +235,7 @@
             </div>
         </div>
     </section>
-    <div data-ground="theme" class="h-[18px] bg-[var(--lip)]"></div>
+    <div data-ground="theme" class="feed-board"></div>
 
     <div data-ground="theme" class="guest-wrap pb-[88px]" x-data="{ feed: 'for_you' }">
         <div class="home-below">
