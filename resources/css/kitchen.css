@@ -3,17 +3,13 @@
  | surface colours for light and dark mode, focus rings, text links.
  ------------------------------------------------------------------ */
 @layer components {
-    /* Kitchen wall of old-fashioned tiles, behind the top of every page. One tile = 62px, the pattern repeats after 4 x 2.
-       Quiet after login, where there is much to read; clear on the pages with only a form (.wall-clear). */
+    /* Kitchen wall of old-fashioned tiles, behind the top of every page after login. One tile = 62px, the pattern repeats after 4 x 2. */
     .wall,
     .scene,
     .scene-wall::before,
     .recipe-blue,
     .post-pic {
         background: #0d4eac url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='248' height='124'%3E%3Crect x='1' y='1' width='60' height='60' rx='4' fill='%231158BF'/%3E%3Crect x='63' y='1' width='60' height='60' rx='4' fill='%230F55BA'/%3E%3Crect x='125' y='1' width='60' height='60' rx='4' fill='%23135BC3'/%3E%3Crect x='187' y='1' width='60' height='60' rx='4' fill='%231056BD'/%3E%3Crect x='1' y='63' width='60' height='60' rx='4' fill='%231359C0'/%3E%3Crect x='63' y='63' width='60' height='60' rx='4' fill='%231056BD'/%3E%3Crect x='125' y='63' width='60' height='60' rx='4' fill='%230F55BA'/%3E%3Crect x='187' y='63' width='60' height='60' rx='4' fill='%23135BC3'/%3E%3Cg fill='%232A72D8' opacity='.26'%3E%3Cpath transform='translate(31 31)' d='M0-22C9-9 9-9 22 0 9 9 9 9 0 22-9 9-9 9-22 0-9-9-9-9 0-22Z'/%3E%3Cpath transform='translate(155 31)' d='M0-22C9-9 9-9 22 0 9 9 9 9 0 22-9 9-9 9-22 0-9-9-9-9 0-22Z'/%3E%3Cpath transform='translate(93 93)' d='M0-22C9-9 9-9 22 0 9 9 9 9 0 22-9 9-9 9-22 0-9-9-9-9 0-22Z'/%3E%3Cpath transform='translate(217 93)' d='M0-22C9-9 9-9 22 0 9 9 9 9 0 22-9 9-9 9-22 0-9-9-9-9 0-22Z'/%3E%3C/g%3E%3C/svg%3E");
-    }
-    .wall-clear {
-        background: #0c4ba6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='248' height='124'%3E%3Crect x='1' y='1' width='60' height='60' rx='4' fill='%231158BF'/%3E%3Crect x='63' y='1' width='60' height='60' rx='4' fill='%230F54B9'/%3E%3Crect x='125' y='1' width='60' height='60' rx='4' fill='%23135CC4'/%3E%3Crect x='187' y='1' width='60' height='60' rx='4' fill='%231056BC'/%3E%3Crect x='1' y='63' width='60' height='60' rx='4' fill='%231359C0'/%3E%3Crect x='63' y='63' width='60' height='60' rx='4' fill='%231056BC'/%3E%3Crect x='125' y='63' width='60' height='60' rx='4' fill='%230F54B9'/%3E%3Crect x='187' y='63' width='60' height='60' rx='4' fill='%23135CC4'/%3E%3Cg fill='%232A72D8' opacity='.55'%3E%3Cpath transform='translate(31 31)' d='M0-22C9-9 9-9 22 0 9 9 9 9 0 22-9 9-9 9-22 0-9-9-9-9 0-22Z'/%3E%3Cpath transform='translate(155 31)' d='M0-22C9-9 9-9 22 0 9 9 9 9 0 22-9 9-9 9-22 0-9-9-9-9 0-22Z'/%3E%3Cpath transform='translate(93 93)' d='M0-22C9-9 9-9 22 0 9 9 9 9 0 22-9 9-9 9-22 0-9-9-9-9 0-22Z'/%3E%3Cpath transform='translate(217 93)' d='M0-22C9-9 9-9 22 0 9 9 9 9 0 22-9 9-9 9-22 0-9-9-9-9 0-22Z'/%3E%3C/g%3E%3C/svg%3E");
     }
     .kitchen {
         --lip: var(--color-shelf);

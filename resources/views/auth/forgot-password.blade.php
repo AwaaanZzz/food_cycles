@@ -5,7 +5,7 @@
 @section('shell', 'guest')
 
 @section('guest_header')
-    <x-glass-header :mascot="true">
+    <x-glass-header :mascot="true" tone="busy">
         <a href="{{ route('login') }}" class="glass-cta">Masuk</a>
     </x-glass-header>
 @endsection

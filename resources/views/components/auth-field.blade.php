@@ -3,7 +3,7 @@
     'label',
     'type' => 'text',
     'value' => null,
-    'secret' => false, // password field: follows `show` from auth-layout, and the mascot hides while it is focused
+    'secret' => false, // password field: follows `show` from auth-layout
     'reveal' => false, // show the "Tampilkan" button inside the field
 ])
 
@@ -14,7 +14,7 @@
     </div>
     <div class="relative">
         <input id="{{ $name }}" name="{{ $name }}" type="{{ $secret ? 'password' : $type }}" value="{{ $value }}"
-               @if($secret) data-secret :type="show ? 'text' : 'password'" @endif
+               @if($secret) :type="show ? 'text' : 'password'" @endif
                @error($name) aria-invalid="true" aria-describedby="{{ $name }}-error" @enderror
                {{ $attributes->class(['guest-input', 'pr-31' => $reveal]) }}>
         @if($reveal)

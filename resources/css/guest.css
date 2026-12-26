@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
  | Guest pages (landing, login, register, password, verification).
- | The forms hang on the kitchen wall; the header is a sheet of glass (glass.css).
- | The landing page has its own look, with photos: landing.css.
+ | The forms lie on a table with real food; the header is a sheet of glass (glass.css).
+ | The landing page has its own styles: landing.css.
  | Colours live in @theme (app.css): ink, cream, sun, ice, shelf, night.
  ------------------------------------------------------------------ */
 @layer components {
@@ -21,16 +21,6 @@
         @apply font-semibold underline-offset-4 hover:underline focus-visible:rounded focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-sun;
     }
 
-    /* ---------- Shelves ---------- */
-    .shelf-board {
-        height: 1.75rem;
-        border-top: 5px solid #f3f9ff;
-        background: var(--color-shelf);
-    }
-    .dark .shelf-board {
-        border-top-color: #6f95cc;
-        background: var(--color-night-shelf);
-    }
     /* Shopping receipt with a torn edge */
     .receipt {
         width: min(100%, 16.375rem);
@@ -41,52 +31,194 @@
         clip-path: polygon(0 0, 100% 0, 100% 100%, 95% calc(100% - 9px), 90% 100%, 85% calc(100% - 9px), 80% 100%, 75% calc(100% - 9px), 70% 100%, 65% calc(100% - 9px), 60% 100%, 55% calc(100% - 9px), 50% 100%, 45% calc(100% - 9px), 40% 100%, 35% calc(100% - 9px), 30% 100%, 25% calc(100% - 9px), 20% 100%, 15% calc(100% - 9px), 10% 100%, 5% calc(100% - 9px), 0 100%);
     }
 
-    /* ---------- Login, register, passwords ---------- */
-    .auth-card {
-        @apply relative z-[1] rounded-xl bg-white px-[22px] pt-9 pb-5 text-ink sm:px-9 dark:bg-[#13274b] dark:text-slate-50;
-        box-shadow: 0 22px 44px -18px rgb(4 20 58 / 0.75);
+    /* ---------- Login, register, passwords ----------
+     | A table in the morning light. The form is a sheet of paper on it, the food lies around the form and goes under it.
+     | .auth-light  light through the kitchen window: --light is a mask, so its colour can differ in dark mode.
+     |              Once on the wall and once more over the food (.is-over)
+     | .auth-cloth  checked tablecloth
+     | .auth-food   photo without its background, on the left; .auth-side the same on the right, only on wide screens
+     | .is-masakan (dishes) and .is-bahan (ingredients) say what is on the table. Pictures: public/images/meja */
+    .auth-page {
+        --form: 460px;
+        --shade: rgb(28 124 236 / 0.17);
+        @apply flex min-h-screen flex-col bg-white text-[17px]/[1.6] text-ink dark:bg-[#1a2f58] dark:text-slate-50;
+
+        &.is-wide {
+            --form: 500px;
+        }
     }
-    .auth-counter {
+    .dark .auth-page {
+        --shade: rgb(3 9 26 / 0.5);
+    }
+    .auth-table {
         position: relative;
-        max-width: 560px;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .auth-grid {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        flex: 1;
+        grid-template-columns: minmax(0, var(--form));
+        align-items: start;
+        justify-content: center;
+        padding-block: 186px 28px;
+    }
+    .auth-say {
+        display: none;
 
-        > svg {
-            display: block;
-            width: 100%;
-            overflow: visible;
+        > :first-child {
+            @apply text-brand-700 dark:text-white;
+            font-size: clamp(44px, 4.5vw, 68px);
+            font-weight: 800;
+            line-height: 1.04;
+            letter-spacing: -0.03em;
+            text-wrap: balance;
         }
-        > span {
-            position: absolute;
-            bottom: 0;
-            width: 17%;
-        }
-        > :nth-of-type(1) {
-            left: 27%;
-        }
-        > :nth-of-type(2) {
-            left: 47%;
-        }
-        > :nth-of-type(3) {
-            left: 68%;
-            width: 15%;
+        > :last-child {
+            @apply mt-4 max-w-[27em] text-[19px]/[1.55] font-medium text-ink-soft dark:text-[#b4c5de];
         }
     }
+    .auth-card {
+        @apply rounded-xl bg-white px-5 pt-[26px] pb-2 text-ink sm:px-9 sm:pt-7 sm:pb-2.5 dark:bg-[#13274b] dark:text-slate-50;
+        box-shadow: 0 0 0 1px rgb(16 40 72 / 0.07), 0 34px 64px -20px rgb(11 64 150 / 0.5), 0 8px 18px -6px rgb(11 64 150 / 0.2);
 
-    /* ---------- Mascot holding a card ---------- */
-    .mascot-peek {
+        h1 {
+            @apply text-[34px]/[1.1] font-extrabold tracking-[-0.03em] text-balance sm:text-4xl/[1.1];
+        }
+        .btn-sun:focus-visible {
+            @apply outline-ink dark:outline-white;
+        }
+    }
+    .dark .auth-card {
+        box-shadow: 0 30px 60px -18px rgb(0 0 0 / 0.8);
+    }
+
+    .auth-light {
         position: absolute;
-        z-index: 2;
-        bottom: calc(100% - 17px);
-        left: 50%;
-        width: 9.5rem;
-        max-width: none;
-        margin-left: -4.75rem;
-        transition: transform 0.2s ease-out;
+        inset: 0;
+        background: var(--shade);
+        mask: var(--light) 50% 0 / cover no-repeat;
+        pointer-events: none;
+
+        &.is-over {
+            opacity: 0.55;
+            mix-blend-mode: multiply;
+        }
     }
-    /* Ducks behind the card while a password is being typed */
-    .mascot-peek.is-hiding {
-        z-index: 0;
-        transform: translateY(37px);
+    .auth-cloth,
+    .auth-food,
+    .auth-side {
+        position: absolute;
+        max-width: none;
+        pointer-events: none;
+        user-select: none;
+    }
+    .dark .auth-cloth {
+        mix-blend-mode: overlay;
+    }
+    .auth-side {
+        display: none;
+    }
+
+    /* Small screens: the food lies above the form and fades out next to it */
+    @media (max-width: 63.99rem) {
+        .auth-cloth {
+            top: -70px;
+            left: calc(50% - 500px);
+            width: 1000px;
+            mask-image: linear-gradient(#000 57%, transparent 65%);
+        }
+        .auth-food {
+            mask-image: linear-gradient(#000 58%, transparent 67%);
+        }
+        .is-masakan .auth-food {
+            top: -50px;
+            left: calc(50% - 292px);
+            width: 690px;
+        }
+        .is-bahan .auth-food {
+            top: 4px;
+            left: calc(50% - 300px);
+            width: 580px;
+        }
+    }
+    @media (min-width: 40rem) and (max-width: 63.99rem) {
+        .auth-grid {
+            padding-top: 300px;
+        }
+        .auth-cloth {
+            top: -90px;
+            left: calc(50% - 750px);
+            width: 1500px;
+        }
+        .is-masakan .auth-food {
+            top: -60px;
+            left: calc(50% - 471px);
+            width: 1113px;
+        }
+        .is-bahan .auth-food {
+            top: 0;
+            left: calc(50% - 540px);
+            width: 1000px;
+        }
+    }
+
+    /* From here up the form is on the right. --w = width of the photo, so that its right side always ends under the form;
+       --top = where it starts: below the text, or lower when the window is so tall that its bottom edge would show */
+    @media (min-width: 64rem) {
+        .is-masakan {
+            --w: calc(59vw + 333px);
+            --top: max(357px - 6.2vw, 100% - 0.5648 * var(--w));
+            --cloth: calc(var(--top) + 0.0943 * var(--w));
+        }
+        .is-bahan {
+            --w: calc(54.6vw + 95px);
+            --top: max(372px, 100% - 0.5253 * var(--w));
+            --cloth: calc(var(--top) + 4px);
+        }
+        .auth-grid {
+            grid-template-columns: minmax(0, 1fr) minmax(0, var(--form));
+            align-items: center;
+            gap: 72px;
+            padding-block: 92px 18px;
+        }
+        .auth-say {
+            display: block;
+            align-self: start;
+            padding-top: 34px;
+        }
+        .auth-food {
+            top: var(--top);
+            left: 0;
+            width: var(--w);
+        }
+        .auth-cloth {
+            top: var(--cloth);
+            left: 0;
+            width: 100%;
+            height: calc(100% - var(--cloth));
+            object-fit: cover;
+            object-position: 0 0;
+        }
+    }
+    @media (min-width: 77.5rem) {
+        .auth-side {
+            display: block;
+        }
+        .is-masakan .auth-side {
+            bottom: -190px;
+            left: calc(50vw + 482px);
+            width: 640px;
+        }
+        .is-bahan .auth-side {
+            bottom: -96px;
+            left: calc(50vw + 502px);
+            width: 500px;
+        }
     }
 
     /* ---------- Forms on the card ---------- */
@@ -102,19 +234,22 @@
     .guest-error {
         @apply mt-1.5 text-[15px]/5 font-semibold text-[#c0320a] dark:text-[#ff9b7a];
     }
+    /* Drawn here to match the fields: the browser's own box is grey-brown on the navy card in dark mode */
     .guest-check {
-        @apply size-5 shrink-0 cursor-pointer accent-brand-700 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sun;
+        @apply size-5 shrink-0 cursor-pointer appearance-none rounded border-[1.5px] border-[#7c90b0] bg-white bg-center bg-no-repeat
+            checked:border-brand-700 checked:bg-brand-700
+            focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sun
+            dark:border-[#6b84ab] dark:bg-night dark:checked:border-brand-500 dark:checked:bg-brand-500
+            forced-colors:appearance-auto;
+
+        &:checked {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.6 8.9 3.2 3.2 6.6-7'/%3E%3C/svg%3E");
+        }
     }
     .diet-option {
         @apply flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded border-[1.5px] border-[#7c90b0] px-3 text-[15px]/5 font-semibold
             has-checked:border-sun has-checked:bg-sun has-checked:text-ink
             has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink
             dark:border-[#6b84ab] dark:has-checked:border-sun dark:has-focus-visible:outline-white;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .mascot-peek {
-            transition: none;
-        }
     }
 }
